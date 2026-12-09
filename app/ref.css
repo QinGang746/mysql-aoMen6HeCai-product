@@ -1,0 +1,95 @@
+/* ===== 参考页样式：走势图 / 历史记录（取自参考报表，限定在各自 class 下，避免影响 MUI） ===== */
+:root { --primary: #1a73e8; --navh: 64px; }
+.ref-card { background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.06); padding: 18px; margin-bottom: 20px; }
+.ref-card h2 { font-size: 16px; margin-bottom: 6px; color: #1a3a6b; font-weight: 600; }
+.ref-note { font-size: 12px; color: #888; font-style: italic; margin-bottom: 10px; }
+.subtab-bar { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid #e3e6ea; }
+.subtab-btn { padding: 8px 18px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; cursor: pointer; font-size: 13px; color: #666; margin-bottom: -1px; font-family: inherit; }
+.subtab-btn.active { background: #fff; border-color: #cdd8ea #cdd8ea #fff; color: var(--primary); font-weight: bold; }
+.year-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.year-btn { padding: 3px 12px; line-height: 20px; border: 1px solid #cdd8ea; border-radius: 20px; background: #fff; cursor: pointer; font-size: 12.5px; font-family: inherit; }
+.year-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* 窄屏顶部栏：仅 <900px 显示（与侧栏使用的 MUI md 断点一致） */
+.mobile-topbar { display: flex; }
+@media (min-width: 900px) { .mobile-topbar { display: none; } }
+
+/* 应用外壳：与侧栏/顶部栏统一使用 900px 断点 */
+.app-shell { display: flex; flex-direction: column; }
+@media (min-width: 900px) { .app-shell { flex-direction: row; } }
+/* 嵌入模式（系统版特码统计 iframe）：只保留页面内容，去掉外壳留白 */
+.embed-shell { height: 100vh; overflow: hidden; background: #f6f8fb; }
+.embed-shell > .ref-card.pe-card { height: 100vh !important; margin: 0 !important; border-radius: 0; }
+
+/* 手机端：平台预测/历史比例等 sheet 标签横向滚动，避免被压成竖排 */
+@media (max-width: 900px) {
+  .sheet-tabs { overflow-x: auto; flex-wrap: nowrap; }
+  .sheet-tabs .subtab-btn { flex: 0 0 auto; white-space: nowrap; }
+  /* 走势图等“撑满视口”的卡片在手机上改为随内容高度，避免内部区域被压得太小 */
+  .fill-card { height: auto; min-height: 0; }
+  .fill-card > .trend-body, .fill-card > .num-wrap { flex: none; }
+}
+
+.trend-wrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+/* 撑满视口的卡片：内容区占满 tab 栏以下的全部高度，在内部滚动 */
+.fill-card { display: flex; flex-direction: column; height: calc(100vh - var(--stick-top) - 32px); min-height: 360px; margin-bottom: 0; }
+.fill-card > .trend-body, .fill-card > .num-wrap { flex: 1 1 0; min-height: 0; max-height: none; }
+.trend-body { overflow-y: auto; }
+.trend-col { flex: 1; min-width: 240px; border: 1px solid #e3e6ea; border-radius: 10px; overflow: hidden; background: #fff; }
+.trend-col h3 { text-align: center; font-size: 14px; padding: 10px; color: #333; font-weight: 600; }
+.trend-tb { width: 100%; border-collapse: collapse; font-size: 12px; }
+.trend-tb th, .trend-tb td { border: 1px solid #eceff3; height: 26px; text-align: center; padding: 0; }
+.trend-tb th { background: #f7f9fc; color: #666; font-weight: normal; font-size: 12px; position: sticky; top: 0; z-index: 2; }
+.trend-tb td.qi { color: #999; font-size: 11px; width: 52px; background: #fafbfd; }
+.trend-tb td.dt { color: #7a8493; font-size: 11px; width: 82px; background: #fafbfd; white-space: nowrap; }
+.trend-cell { font-weight: bold; font-size: 12px; }
+
+.num-wrap { background: #fff; border-radius: 8px; border: 1px solid #e3e6ea; overflow: auto; max-height: 70vh; }
+.num-tb { border-collapse: collapse; font-size: 10px; }
+.num-tb th, .num-tb td { border: 1px solid #999; width: 21px; min-width: 21px; height: 21px; padding: 0; text-align: center; }
+.num-tb th { background: #fff; color: #333; font-weight: normal; position: sticky; top: 0; z-index: 2; }
+.num-tb td.hit { font-weight: bold; color: #333; }
+.num-tb td.nd { width: 72px; min-width: 72px; background: #fafbfd; color: #7a8493; }
+.num-tb td.nq { width: 58px; min-width: 58px; background: #fafbfd; color: #999; }
+.num-tb td.free { background: #fcfcfc; }
+
+.bose-hong { background: #FD7272 !important; }
+.bose-lan { background: #2FC8EE !important; }
+.bose-lv { background: #65EC74 !important; }
+
+.side-layout { display: flex; gap: 18px; align-items: flex-start; }
+.side-nav { position: sticky; top: calc(var(--stick-top) + 54px); flex: none; width: 150px; background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 8px; max-height: calc(100vh - var(--stick-top) - 74px); overflow-y: auto; }
+.sn-item { display: block; padding: 8px 10px; font-size: 13px; color: #555; border-radius: 6px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; font-family: inherit; }
+.sn-item:hover { background: #eef4ff; color: var(--primary); }
+.sn-item.active { background: var(--primary); color: #fff; }
+.side-body { flex: 1; min-width: 0; }
+.hist-wrap { overflow-x: auto; }
+.hist-tb { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+.hist-tb th, .hist-tb td { border: 1px solid #e3e6ea; padding: 7px 10px; text-align: center; }
+.hist-tb th { background: #dce5f0; color: #333; }
+.hist-tb tr:nth-child(even) td { background: #fafbfd; }
+.hist-tb tr:hover td { background: #eef4ff; }
+@media (max-width: 900px) {
+  .side-layout { flex-direction: column; align-items: stretch; }
+  .side-nav { position: static; width: 100%; max-height: none; display: flex; flex-wrap: wrap; gap: 4px; }
+  .sn-item { width: auto; flex: 0 0 auto; padding: 4px 10px; text-align: center; font-size: 12px; }
+  .side-body { width: 100%; }
+}
+
+/* 开奖历史：号码球（颜色同波色底色，球下标注 生肖·五行） */
+.dh-balls { display: flex; align-items: flex-start; gap: 10px; }
+.dh-item { display: inline-flex; align-items: flex-start; gap: 10px; }
+.dh-col { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.dh-ball { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; font-weight: 700; color: #2f3a4a; }
+.dh-ball.sp { box-shadow: 0 0 0 2px #f0b94a; }
+.dh-cap { font-size: 11px; color: #7a8493; line-height: 1.2; }
+.dh-plus { align-self: center; margin-top: -14px; color: #9aa4b2; font-size: 18px; }
+
+/* 手机端属性走势：4 个属性块不换行，整体横向滚动（放在基础样式之后，避免被覆盖） */
+@media (max-width: 900px) {
+  .trend-wrap { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+  .trend-col { flex: 0 0 auto; }
+}
+
+.mobile-only { display: none; }
+@media (max-width: 900px) { .mobile-only { display: block; } }

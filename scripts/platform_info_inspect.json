@@ -1,0 +1,174 @@
+{
+  "ddl": "CREATE TABLE `platform_info` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',\n  `plat_type` varchar(20) NOT NULL COMMENT '类型：9肖、8肖、7肖、6肖、4肖、波色、杀4肖、杀2肖、家野、大小 等',\n  `plat_name` varchar(100) NOT NULL COMMENT '平台：独家、17图库、抓码王、六合宝典 等',\n  `plat_predict_name` varchar(100) NOT NULL COMMENT '平台预测名称（截图“网址”列，已去掉【01】这类序号），如 独家9肖、澳门闲情网',\n  `plat_url_name` varchar(200) DEFAULT NULL COMMENT '平台预测原始栏目路径（对应 prediction_record.channel_url_name，如 高手论讨->盐卤香灯）；有多种写法时取记录最多的一种',\n  `plat_web_url` varchar(500) DEFAULT NULL COMMENT '平台网页地址（完整可访问的 http(s) 链接，对应 prediction_record.url_target）',\n  `plat_url_display` varchar(500) DEFAULT NULL COMMENT 'URL 展示给用户看的地址（页面显示文本，可能不是完整链接，对应 prediction_record.url_display）',\n  `source_sheet` varchar(40) DEFAULT NULL COMMENT '来源 sheet（与 prediction_record.source_sheet 一致，如 9肖-精选版）；跨多个 sheet 时取最近一期所在的那个',\n  `plat_remark` varchar(500) DEFAULT NULL COMMENT '备注（截图“备注”列，如 优质平台：3月16连、5月15连）',\n  `plat_reminder` varchar(100) DEFAULT NULL COMMENT '提醒（截图“提醒”列，如 6连中了、3断了）',\n  `plat_hist_max_hit` varchar(30) DEFAULT NULL COMMENT '历史连中（截图“历史连中”列，如 最高24连）',\n  `plat_hist_max_miss` varchar(30) DEFAULT NULL COMMENT '历史连断（截图“历史连断”列，如 最高3断）',\n  `plat_sort_no` smallint unsigned DEFAULT NULL COMMENT '排序号（截图“序号”列，仅用于展示排序）',\n  `plat_status` tinyint unsigned NOT NULL DEFAULT '1' COMMENT '状态：1-启用, 0-停用',\n  `ai_01_pingtai_dengji_fenxi` varchar(500) DEFAULT NULL COMMENT 'AI-01 平台等级分析：如 王者平台：仅2断+死亡7（最低），月均85.03%（最高）',\n  `ai_02_jinqi_qushi` varchar(50) DEFAULT NULL COMMENT 'AI-02 近期趋势：如 → 中等稳定、↗ 近期回升、↘ 近期下滑',\n  `ai_03_wendingxing_pingfen` decimal(4,1) DEFAULT NULL COMMENT 'AI-03 稳定性评分：如 82.9',\n  `ai_04_fengxian_dengji` varchar(20) DEFAULT NULL COMMENT 'AI-04 风险等级：低风险/中风险/高风险',\n  `ai_05_lianzhong_wendingxing` varchar(50) DEFAULT NULL COMMENT 'AI-05 连中稳定性：如 14连/3断=4.7倍',\n  `ai_06_yuedu_bodong` varchar(50) DEFAULT NULL COMMENT 'AI-06 月度波动：如 14.72% 加星标；缺数据时为 数据不全',\n  `ai_07_tuijian_zhishu` varchar(10) DEFAULT NULL COMMENT 'AI-07 推荐指数：五星制文本，如 ★★★★☆',\n  `ai_08_shiyong_changjing` varchar(50) DEFAULT NULL COMMENT 'AI-08 使用场景：如 主力+长期、辅助+观察、观察中、避免使用',\n  `ai_09_shuju_wanzhengdu` varchar(30) DEFAULT NULL COMMENT 'AI-09 数据完整度：如 100% 完整、60% 部分',\n  `ai_10_zonghe_paiming` smallint unsigned DEFAULT NULL COMMENT 'AI-10 综合排名：数字，截图中的 # 号已去掉（#19 存 19）',\n  `ai_11_hexin_youshi` varchar(100) DEFAULT NULL COMMENT 'AI-11 核心优势：如 独家资源、超高连中稳定性',\n  `personal_remark` varchar(500) DEFAULT NULL COMMENT '个人备注（自己手工填写，不来自截图）',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',\n  `deleted_at` datetime DEFAULT NULL COMMENT '软删除时间（NULL=未删除）',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_plat` (`plat_type`,`plat_name`,`plat_predict_name`),\n  KEY `idx_plat_name` (`plat_name`),\n  KEY `idx_plat_predict_name` (`plat_predict_name`),\n  KEY `idx_plat_status` (`plat_status`)\n) ENGINE=InnoDB AUTO_INCREMENT=122 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='平台表（平台 × 预测名称）'",
+  "counts": [
+    {
+      "total": 121,
+      "deleted": "0",
+      "enabled": "121"
+    }
+  ],
+  "dups": [],
+  "sample": [
+    {
+      "id": 1,
+      "plat_type": "9肖",
+      "plat_name": "123开奖",
+      "plat_predict_name": "实力九肖",
+      "plat_url_name": "实力九肖",
+      "source_sheet": "9肖-精选版",
+      "plat_status": 1,
+      "plat_sort_no": null,
+      "deleted_at": null
+    },
+    {
+      "id": 2,
+      "plat_type": "9肖",
+      "plat_name": "123开奖",
+      "plat_predict_name": "红颜白发",
+      "plat_url_name": "澳门精华区->红颜白发",
+      "source_sheet": "9肖-普通版01",
+      "plat_status": 1,
+      "plat_sort_no": null,
+      "deleted_at": null
+    },
+    {
+      "id": 3,
+      "plat_type": "9肖",
+      "plat_name": "123开奖",
+      "plat_predict_name": "落荒而逃",
+      "plat_url_name": "澳门精华区->落荒而逃",
+      "source_sheet": "9肖-普通版01",
+      "plat_status": 1,
+      "plat_sort_no": null,
+      "deleted_at": null
+    },
+    {
+      "id": 4,
+      "plat_type": "9肖",
+      "plat_name": "123开奖",
+      "plat_predict_name": "蝇营狗苟",
+      "plat_url_name": "澳门精华区->蝇营狗苟",
+      "source_sheet": "9肖-精选版",
+      "plat_status": 1,
+      "plat_sort_no": null,
+      "deleted_at": null
+    },
+    {
+      "id": 5,
+      "plat_type": "9肖",
+      "plat_name": "123开奖",
+      "plat_predict_name": "视同陌路",
+      "plat_url_name": "澳门精华区->视同陌路",
+      "source_sheet": "9肖-普通版01",
+      "plat_status": 1,
+      "plat_sort_no": null,
+      "deleted_at": null
+    }
+  ],
+  "predTotal": [
+    {
+      "total": 26998,
+      "null_pid": "0",
+      "deleted": "0"
+    }
+  ],
+  "predByPlat": [
+    {
+      "platform_id": 43,
+      "platform_name": "吕洞宾",
+      "channel_name": "诗情画意",
+      "n": 246
+    },
+    {
+      "platform_id": 66,
+      "platform_name": "独家",
+      "channel_name": "独家9肖",
+      "n": 245
+    },
+    {
+      "platform_id": 27,
+      "platform_name": "17图库",
+      "channel_name": "盐卤香灯",
+      "n": 245
+    },
+    {
+      "platform_id": 68,
+      "platform_name": "红牛网",
+      "channel_name": "无错九肖王",
+      "n": 245
+    },
+    {
+      "platform_id": 34,
+      "platform_name": "17图库",
+      "channel_name": "陈旧道士",
+      "n": 245
+    },
+    {
+      "platform_id": 65,
+      "platform_name": "独家",
+      "channel_name": "澳门闲情网",
+      "n": 245
+    },
+    {
+      "platform_id": 8,
+      "platform_name": "1588",
+      "channel_name": "独来独往",
+      "n": 244
+    },
+    {
+      "platform_id": 62,
+      "platform_name": "独家",
+      "channel_name": "澳门夜明珠",
+      "n": 244
+    },
+    {
+      "platform_id": 60,
+      "platform_name": "独家",
+      "channel_name": "六合宝典站",
+      "n": 244
+    },
+    {
+      "platform_id": 4,
+      "platform_name": "123开奖",
+      "channel_name": "蝇营狗苟",
+      "n": 244
+    }
+  ],
+  "orphanPid": [
+    {
+      "n": 0
+    }
+  ],
+  "nameMismatch": [
+    {
+      "n": 0
+    }
+  ],
+  "indexes": [
+    {
+      "INDEX_NAME": "idx_plat_name",
+      "cols": "plat_name",
+      "NON_UNIQUE": 1
+    },
+    {
+      "INDEX_NAME": "idx_plat_predict_name",
+      "cols": "plat_predict_name",
+      "NON_UNIQUE": 1
+    },
+    {
+      "INDEX_NAME": "idx_plat_status",
+      "cols": "plat_status",
+      "NON_UNIQUE": 1
+    },
+    {
+      "INDEX_NAME": "PRIMARY",
+      "cols": "id",
+      "NON_UNIQUE": 0
+    },
+    {
+      "INDEX_NAME": "uk_plat",
+      "cols": "plat_type,plat_name,plat_predict_name",
+      "NON_UNIQUE": 0
+    }
+  ]
+}

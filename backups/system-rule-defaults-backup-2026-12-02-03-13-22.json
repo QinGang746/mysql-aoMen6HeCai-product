@@ -1,0 +1,278 @@
+{
+  "rules": [
+    {
+      "id": 1,
+      "rule_key": "omission.number",
+      "rule_group": "omission",
+      "category": "number",
+      "label": "号码遗漏",
+      "threshold": 120,
+      "enabled": 1,
+      "sort_order": 10,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 2,
+      "rule_key": "omission.zodiac",
+      "rule_group": "omission",
+      "category": "zodiac",
+      "label": "生肖遗漏",
+      "threshold": 30,
+      "enabled": 1,
+      "sort_order": 20,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 3,
+      "rule_key": "omission.color",
+      "rule_group": "omission",
+      "category": "color",
+      "label": "波色遗漏",
+      "threshold": 15,
+      "enabled": 1,
+      "sort_order": 30,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 4,
+      "rule_key": "omission.head",
+      "rule_group": "omission",
+      "category": "head",
+      "label": "头数遗漏",
+      "threshold": 15,
+      "enabled": 1,
+      "sort_order": 40,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 5,
+      "rule_key": "omission.tail",
+      "rule_group": "omission",
+      "category": "tail",
+      "label": "尾数遗漏",
+      "threshold": 35,
+      "enabled": 1,
+      "sort_order": 50,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 6,
+      "rule_key": "omission.wuxing",
+      "rule_group": "omission",
+      "category": "wuxing",
+      "label": "五行遗漏",
+      "threshold": 15,
+      "enabled": 1,
+      "sort_order": 60,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 7,
+      "rule_key": "omission.size",
+      "rule_group": "omission",
+      "category": "size",
+      "label": "大小遗漏",
+      "threshold": 10,
+      "enabled": 1,
+      "sort_order": 70,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 8,
+      "rule_key": "omission.parity",
+      "rule_group": "omission",
+      "category": "parity",
+      "label": "单双遗漏",
+      "threshold": 10,
+      "enabled": 1,
+      "sort_order": 80,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 9,
+      "rule_key": "streak.hit",
+      "rule_group": "streak",
+      "category": null,
+      "label": "平台连中",
+      "threshold": 15,
+      "enabled": 1,
+      "sort_order": 90,
+      "updated_by": 2,
+      "updated_at": "2026-11-28 22:48:45"
+    },
+    {
+      "id": 10,
+      "rule_key": "streak.miss",
+      "rule_group": "streak",
+      "category": null,
+      "label": "平台连断",
+      "threshold": 3,
+      "enabled": 1,
+      "sort_order": 100,
+      "updated_by": 2,
+      "updated_at": "2026-11-28 22:48:45"
+    },
+    {
+      "id": 11,
+      "rule_key": "consensus.hot",
+      "rule_group": "consensus",
+      "category": "hot",
+      "label": "共识极热·被荐占比(%)",
+      "threshold": 88,
+      "enabled": 1,
+      "sort_order": 110,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 12,
+      "rule_key": "consensus.cold",
+      "rule_group": "consensus",
+      "category": "cold",
+      "label": "共识极冷·被荐占比(%)",
+      "threshold": 70,
+      "enabled": 1,
+      "sort_order": 120,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 13,
+      "rule_key": "consensus.divergence",
+      "rule_group": "consensus",
+      "category": "divergence",
+      "label": "派系分歧·高低派差(百分点)",
+      "threshold": 45,
+      "enabled": 1,
+      "sort_order": 130,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 14,
+      "rule_key": "turning.deviation",
+      "rule_group": "turning",
+      "category": "winrate",
+      "label": "胜率火热·正偏离(百分点)",
+      "threshold": 25,
+      "enabled": 1,
+      "sort_order": 140,
+      "updated_by": 2,
+      "updated_at": "2026-12-02 10:51:23"
+    },
+    {
+      "id": 15,
+      "rule_key": "compound.omission",
+      "rule_group": "compound",
+      "category": "compound",
+      "label": "复合遗漏·二元组合(期)",
+      "threshold": 100,
+      "enabled": 1,
+      "sort_order": 150,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 16,
+      "rule_key": "calendar.position",
+      "rule_group": "calendar",
+      "category": "position",
+      "label": "位置遗漏·正码/特码位(期)",
+      "threshold": 15,
+      "enabled": 1,
+      "sort_order": 160,
+      "updated_by": 2,
+      "updated_at": "2026-11-28 22:48:45"
+    },
+    {
+      "id": 17,
+      "rule_key": "backtest.stoploss",
+      "rule_group": "backtest",
+      "category": "stoploss",
+      "label": "倍投熔断·占本金(%)",
+      "threshold": 20,
+      "enabled": 1,
+      "sort_order": 170,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 18,
+      "rule_key": "turning.deviation.cliff",
+      "rule_group": "turning",
+      "category": "cliff",
+      "label": "胜率断崖·负偏离(百分点)",
+      "threshold": 45,
+      "enabled": 1,
+      "sort_order": 145,
+      "updated_by": 2,
+      "updated_at": "2026-11-24 15:07:24"
+    },
+    {
+      "id": 19,
+      "rule_key": "contrarian.minN",
+      "rule_group": "contrarian",
+      "category": null,
+      "label": "明灯样本门槛（已结算条数≥该值才下强结论）",
+      "threshold": 30,
+      "enabled": 1,
+      "sort_order": 70,
+      "updated_by": 2,
+      "updated_at": "2026-12-02 10:51:23"
+    }
+  ],
+  "settings": [
+    {
+      "setting_key": "sys_contrarian_rule",
+      "setting_value": "{\"minN\":30,\"enabled\":true,\"signalsOnly\":1}"
+    },
+    {
+      "setting_key": "sys_insight_grade_bounds",
+      "setting_value": "{\"low\":{\"watch\":90,\"high\":130},\"standard\":{\"watch\":75,\"high\":110},\"high\":{\"watch\":50,\"high\":100}}"
+    },
+    {
+      "setting_key": "sys_insight_sensitivity",
+      "setting_value": "standard"
+    },
+    {
+      "setting_key": "sys_pattern_rule.pattern.number",
+      "setting_value": "{\"threshold\":999,\"enabled\":true}"
+    },
+    {
+      "setting_key": "sys_pattern_rule.pattern.summaryColor",
+      "setting_value": "{\"threshold\":15,\"enabled\":true}"
+    },
+    {
+      "setting_key": "sys_pattern_rule.pattern.summaryNumber",
+      "setting_value": "{\"threshold\":100,\"enabled\":true}"
+    },
+    {
+      "setting_key": "sys_pattern_rule.pattern.summaryWuxing",
+      "setting_value": "{\"threshold\":20,\"enabled\":true}"
+    },
+    {
+      "setting_key": "sys_pattern_rule.pattern.summaryZodiac",
+      "setting_value": "{\"threshold\":40,\"enabled\":true}"
+    },
+    {
+      "setting_key": "sys_pattern_rule.pattern.zodiac",
+      "setting_value": "{\"threshold\":300,\"enabled\":true}"
+    },
+    {
+      "setting_key": "sys_pattern_rules",
+      "setting_value": "{\"pattern.zodiac\":{\"threshold\":300,\"enabled\":true},\"pattern.number\":{\"threshold\":999,\"enabled\":true},\"pattern.summaryZodiac\":{\"threshold\":30,\"enabled\":true},\"pattern.summaryNumber\":{\"threshold\":100,\"enabled\":true}}"
+    },
+    {
+      "setting_key": "sys_streak_type_rules",
+      "setting_value": "{\"9肖\":{\"hit\":15,\"miss\":3,\"enabled\":true},\"8肖\":{\"hit\":18,\"miss\":4,\"enabled\":true},\"7肖\":{\"hit\":20,\"miss\":5,\"enabled\":true},\"6肖\":{\"hit\":22,\"miss\":6,\"enabled\":true},\"4肖\":{\"hit\":25,\"miss\":8,\"enabled\":true}}"
+    }
+  ]
+}

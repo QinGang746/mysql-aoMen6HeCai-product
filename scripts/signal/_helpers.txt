@@ -1,0 +1,42 @@
+// 与「生肖提取器」页保持一致的格子配色
+const ZBG = '#dcedc8', HALF_BG = '#e3f1d3';
+const BOSE: Record<string, string> = { 红波: '#f4a7b0', 蓝波: '#8fc7f7', 绿波: '#b5e07a' };
+
+const ZOD_TYPES = new Set(['4肖', '6肖', '7肖', '8肖', '9肖']); // 本页只分析 4/6/7/8/9 肖平台
+const typeOf = (p: P) => (p.kill ? `杀${p.type}` : p.type);
+const contentOf = (p: P) => (p.kill ? (p.killed || p.content) : p.content) || '';
+const postOf = (p: P) => p.post || p.channel || p.platform;
+const num = (s: string | number | null) => (s ? Number((String(s).match(/\d+/) ?? ['0'])[0]) : 0);
+
+// 提取器表格的区块粗边框：0=栏目/帖子，1=预测生肖，2~13=12生肖，14/15=历史连中/连断
+const BLOCK_START = new Set([0, 2, 14]);
+const BLOCK_END = new Set([1, 13, 15]);
+const exEdge = (i: number, span = 1): React.CSSProperties => ({
+  ...(BLOCK_START.has(i) ? { borderLeft: T } : {}),
+  ...(BLOCK_END.has(i + span - 1) ? { borderRight: T } : {}),
+});
+
+const empties = (n: number): Seg[] => Array.from({ length: n }, () => ({ span: 1, text: '' }));
+// 「共同生肖提取」12 格：生肖 / 波色 / 家野 / 大小，与生肖提取器一致
+function segsOf(p: P): Seg[] {
+  const c = contentOf(p);
+  if (!c) return empties(12);
+  if (p.type === '波色') {
+    const want = c.split(/[、,，+]/).map((s) => s.trim());
+    return ['红波', '蓝波', '绿波'].flatMap((k) => (want.includes(k) ? [{ span: 4, text: k, bg: BOSE[k] }] : empties(4)));
+  }
+  if (p.type === '家野') {
+    return [
+      ...(c.includes('家禽') ? [{ span: 6, text: '【家禽】牛-马-羊-鸡-狗-猪', bg: HALF_BG }] : empties(6)),
+      ...(c.includes('野兽') ? [{ span: 6, text: '【野兽】鼠-虎-兔-龙-蛇-猴', bg: HALF_BG }] : empties(6)),
+    ];
+  }
+  if (p.type === '大小') {
+    return [
+      ...(c.includes('大') ? [{ span: 6, text: '【大】25-49', bg: HALF_BG }] : empties(6)),
+      ...(c.includes('小') ? [{ span: 6, text: '【小】1-24', bg: HALF_BG }] : empties(6)),
+    ];
+  }
+  return ZODS.map((z) => (c.includes(z) ? { span: 1, text: z, bg: ZBG } : { span: 1, text: '' }));
+}
+

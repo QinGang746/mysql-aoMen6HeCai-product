@@ -1,0 +1,95 @@
+{
+  "types": [
+    {
+      "plat_type": "9肖",
+      "n": 75
+    },
+    {
+      "plat_type": "4肖",
+      "n": 15
+    },
+    {
+      "plat_type": "6肖",
+      "n": 12
+    },
+    {
+      "plat_type": "7肖",
+      "n": 5
+    },
+    {
+      "plat_type": "波色",
+      "n": 5
+    },
+    {
+      "plat_type": "大小",
+      "n": 3
+    },
+    {
+      "plat_type": "家野",
+      "n": 3
+    },
+    {
+      "plat_type": "2肖",
+      "n": 2
+    },
+    {
+      "plat_type": "8肖",
+      "n": 1
+    }
+  ],
+  "sheets": [
+    {
+      "source_sheet": "9肖-普通版02",
+      "n": 33
+    },
+    {
+      "source_sheet": "9肖-普通版01",
+      "n": 32
+    },
+    {
+      "source_sheet": "4肖6肖7肖",
+      "n": 31
+    },
+    {
+      "source_sheet": "其它预测",
+      "n": 14
+    },
+    {
+      "source_sheet": "9肖-精选版",
+      "n": 11
+    }
+  ],
+  "full": [
+    {
+      "id": 1,
+      "plat_type": "9肖",
+      "plat_name": "123开奖",
+      "plat_predict_name": "实力九肖",
+      "plat_url_name": "实力九肖",
+      "plat_web_url": null,
+      "plat_url_display": null,
+      "source_sheet": "9肖-精选版",
+      "plat_remark": "劣质平台：6月2次4断、4月5断",
+      "plat_reminder": "2断了",
+      "plat_hist_max_hit": "最高16连",
+      "plat_hist_max_miss": "最高5断",
+      "plat_sort_no": null,
+      "plat_status": 1,
+      "ai_01_pingtai_dengji_fenxi": null,
+      "ai_02_jinqi_qushi": null,
+      "ai_03_wendingxing_pingfen": null,
+      "ai_04_fengxian_dengji": null,
+      "ai_05_lianzhong_wendingxing": null,
+      "ai_06_yuedu_bodong": null,
+      "ai_07_tuijian_zhishu": null,
+      "ai_08_shiyong_changjing": null,
+      "ai_09_shuju_wanzhengdu": null,
+      "ai_10_zonghe_paiming": null,
+      "ai_11_hexin_youshi": null,
+      "personal_remark": null,
+      "created_at": "2026-11-10 11:28:32",
+      "updated_at": "2026-11-11 10:32:24",
+      "deleted_at": null
+    }
+  ]
+}

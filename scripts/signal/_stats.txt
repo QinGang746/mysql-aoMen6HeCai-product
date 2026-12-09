@@ -1,0 +1,13 @@
+  const zStats = useMemo(() => ZODS.map((z) => {
+    const n = selectedRows.filter((p) => contentOf(p).includes(z)).length;
+    return { z, n, p: selectedRows.length ? n / selectedRows.length : 0 };
+  }), [selectedRows]);
+  const heatStats: Stat[] = useMemo(() => zStats.map((x) => ({
+    cat: 'zodiac', value: x.z, label: x.z, count: x.n, pct: x.p,
+    lastIssue: null, lastDate: null, current: 0, neverInWindow: false, maxOmit: 0,
+  })), [zStats]);
+  const rankRows = useMemo(
+    () => [...zStats].sort((a, b) => b.n - a.n || a.z.localeCompare(b.z, 'zh')).map((x) => ({ k: x.z, n: x.n, p: x.p })),
+    [zStats],
+  );
+

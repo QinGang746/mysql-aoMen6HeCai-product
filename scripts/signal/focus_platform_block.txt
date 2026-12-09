@@ -1,0 +1,89 @@
+          {tab === 'platform' && (<>
+            <Card title="平台渠道连势（是否上车）" sub="规则同生肖提取器：前 7 期全中 = 开车中；最近连续未中 = N 断。历史最高由本库已结算记录自动统计（2025-12 起）">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', mb: 1 }}>
+                <ToggleButtonGroup size="small" exclusive value={show} onChange={(_, v) => v && setShow(v)}
+                  sx={{ '& .MuiToggleButton-root': { px: 1.5, fontWeight: 600, color: '#455a7c', borderColor: '#9db3d6' },
+                    '& .Mui-selected, & .Mui-selected:hover': { bgcolor: '#1976d2 !important', color: '#fff !important' } }}>
+                  <ToggleButton value="key">只看重点（开车中 / 3 断以上）</ToggleButton>
+                  <ToggleButton value="all">全部渠道</ToggleButton>
+                </ToggleButtonGroup>
+              </Box>
+              <Tabs value={curType} onChange={(_, v) => setType(v)} variant="scrollable" scrollButtons="auto"
+                sx={{ minHeight: 36, mb: 1, borderBottom: '1px solid #cfd8e6', '& .MuiTab-root': { minHeight: 36, py: 0, fontWeight: 600 } }}>
+                {byType.map((g) => <Tab key={g.type} value={g.type} label={`${g.type}（${g.rows.length}）`} />)}
+              </Tabs>
+              {cur && (() => {
+                const rows = cur.rows;
+                const list = show === 'all' ? rows : rows.filter((r) => r.ride === '开车中' || (r.curHit === false && r.curLen >= 3));
+                return (<>
+                  <Typography sx={{ fontSize: 12, color: '#666', mb: 0.75 }}>
+                    共 {rows.length} 个渠道　开车中 {rows.filter((r) => r.ride === '开车中').length}　3断以上 {rows.filter((r) => r.curHit === false && r.curLen >= 3).length}　随机基线 {BASE[cur.type]}%　当前显示 {list.length} 个
+                  </Typography>
+                  <TableContainer sx={{ height: 360, border: '1px solid #b9c5da', borderRadius: 1 }}>
+                    <Table size="small" stickyHeader sx={{ '& th, & td': { border: '1px solid #d5dce8', py: 0.75 }, '& th': { bgcolor: '#e9eff8', fontWeight: 700 } }}>
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>#</TableCell><TableCell>渠道</TableCell><TableCell>状态</TableCell>
+                          <TableCell align="right">当前连中/连断</TableCell>
+                          <TableCell align="right">历史最高连中</TableCell><TableCell align="right">历史最高连断</TableCell>
+                          <TableCell>当日预测</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {list.length === 0 && <TableRow><TableCell colSpan={7} align="center" sx={{ color: '#888', py: 3 }}>没有符合条件的渠道</TableCell></TableRow>}
+                        {list.map((r, i) => (
+                          <TableRow key={r.id} hover>
+                            <TableCell sx={{ color: '#888' }}>{i + 1}</TableCell>
+                            <TableCell sx={{ fontWeight: 600 }}>{r.platform}<span style={{ color: '#888', fontWeight: 400 }}> · {r.channel}</span></TableCell>
+                            <TableCell><RideTag c={r} /></TableCell>
+                            <TableCell align="right">{r.n ? `${r.curHit ? '中' : '断'} ${r.curLen}` : '-'}</TableCell>
+                            <TableCell align="right">{r.maxHit}</TableCell>
+                            <TableCell align="right">{r.maxMiss}</TableCell>
+                            <TableCell sx={{ letterSpacing: 1 }}>{r.content}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                </>);
+              })()}
+              <Note>回测：渠道“连中”之后次日命中率约 76%，与基线 75% 几乎相同；“连断”之后无稳定回升。连势只用来看渠道状态，不构成买入依据。</Note>
+            </Card>
+
+            <Card title="9肖当日共识" sub={`${data.consensus.voters} 个 9肖渠道，每个渠道 1 票。红 = 最热 3 肖，蓝 = 最冷 3 肖`}>
+              <TableContainer sx={{ border: '1px solid #b9c5da', borderRadius: 1 }}>
+                <Table size="small" sx={{ '& th, & td': { border: '1px solid #d5dce8', py: 0.75 }, '& th': { bgcolor: '#e9eff8', fontWeight: 700 } }}>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell align="center" width={70}>排名</TableCell><TableCell align="center" width={90}>生肖</TableCell>
+                      <TableCell>推荐热度</TableCell><TableCell align="right" width={90}>票数</TableCell>
+                      <TableCell align="right" width={90}>占比</TableCell><TableCell align="center" width={110}>标记</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {ranked.map((z, i) => {
+                      const hot = topSet.has(z), cold = coldSet.has(z);
+                      const color = hot ? '#d32f2f' : cold ? '#1976d2' : '#78909c';
+                      return (
+                        <TableRow key={z} hover sx={{ bgcolor: hot ? '#fff1f0' : cold ? '#eef5ff' : undefined }}>
+                          <TableCell align="center" sx={{ color: '#666' }}>{i + 1}</TableCell>
+                          <TableCell align="center" sx={{ fontSize: 18, fontWeight: 700, color: hot || cold ? color : undefined }}>{z}</TableCell>
+                          <TableCell>
+                            <Box sx={{ bgcolor: '#eef1f5', borderRadius: 1, height: 14, overflow: 'hidden' }}>
+                              <Box sx={{ width: `${(votes[z] / maxVote) * 100}%`, height: '100%', bgcolor: color, opacity: hot || cold ? 1 : 0.55 }} />
+                            </Box>
+                          </TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 700, color }}>{votes[z]}</TableCell>
+                          <TableCell align="right">{data.consensus.voters ? Math.round((votes[z] / data.consensus.voters) * 1000) / 10 : 0}%</TableCell>
+                          <TableCell align="center">
+                            {hot ? <Chip size="small" label="热肖" sx={{ bgcolor: '#d32f2f', color: '#fff', fontWeight: 600 }} />
+                              : cold ? <Chip size="small" label="冷肖" sx={{ bgcolor: '#1976d2', color: '#fff', fontWeight: 600 }} /> : ''}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              <Note>回测（251 天）：共识前 9 名含特肖 79.7%（基线 75%）；最冷 3 肖含特肖 20.3%（基线 25%）。方向合理，但优势仅约 3~5 个百分点，样本还不够稳。</Note>
+            </Card>

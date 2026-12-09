@@ -1,0 +1,108 @@
+      <div className="pv-right">
+        <div className="pv-grid">
+          {/* 3 提取器：参考生肖提取器的表格样式（区块表头 + 12 生肖格 + 历史记录） */}
+          <div className="pv-card">
+            <div className="pv-card-h">提取器</div>
+            <div className="pv-card-b pv-flush">
+              {selectedRows.length ? (
+                <table className="pv-ex-table">
+                  <colgroup><col style={{ width: 76 }} /><col style={{ width: 132 }} />{ZODS.map((z) => <col key={z} />)}<col style={{ width: 60 }} /><col style={{ width: 60 }} /></colgroup>
+                  <thead>
+                    <tr>
+                      <th colSpan={2} className="grp" style={exEdge(0, 2)}>预测内容</th>
+                      <th colSpan={12} className="grp" style={exEdge(2, 12)}>共同生肖提取</th>
+                      <th colSpan={2} className="grp" style={exEdge(14, 2)}>历史记录</th>
+                    </tr>
+                    <tr>
+                      <th className="c-name" style={exEdge(0)}>栏目/帖子</th>
+                      <th className="c-content" style={exEdge(1)}>预测生肖</th>
+                      {ZODS.map((z, k) => <th key={z} className="c-zod" style={exEdge(2 + k)}>{z}</th>)}
+                      <th className="c-hit" style={exEdge(14)}>历史连中</th>
+                      <th className="c-miss" style={exEdge(15)}>历史连断</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedRows.map((p, idx) => {
+                      const segs = segsOf(p);
+                      let col = 2;
+                      const last = idx === selectedRows.length - 1;
+                      return (
+                        <tr key={p.id}>
+                          <td
+                            className="c-name"
+                            style={{ background: HEAD_COLORS[idx % HEAD_COLORS.length], ...exEdge(0, 1), ...(last ? { borderBottom: T } : {}) }}
+                            title={`${postOf(p)}${p.remark ? `：${p.remark}` : ''}`}
+                          >{postOf(p)}</td>
+                          <td className="c-content" style={{ ...exEdge(1, 1), ...(last ? { borderBottom: T } : {}) }}>{contentOf(p) || '—'}</td>
+                          {segs.map((s, k) => {
+                            const start = col;
+                            col += s.span;
+                            return (
+                              <td key={k} className="c-zod" colSpan={s.span}
+                                style={{ background: s.bg, ...exEdge(start, s.span), ...(last ? { borderBottom: T } : {}) }}>{s.text}</td>
+                            );
+                          })}
+                          <td className={`c-hit${num(p.histHit) >= 20 ? ' hot' : ''}`} style={{ ...exEdge(14, 1), ...(last ? { borderBottom: T } : {}) }}>{p.histHit ?? '—'}</td>
+                          <td className={`c-miss${num(p.histMiss) >= 4 ? ' hot' : ''}`} style={{ ...exEdge(15, 1), ...(last ? { borderBottom: T } : {}) }}>{p.histMiss ?? '—'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : <div className="pv-empty">请勾选左侧平台</div>}
+            </div>
+          </div>
+
+          {/* 4 热力图：复用频率统计的生肖热力图样式 */}
+          {selectedRows.length ? (
+            <div className="pv-heat">
+              <ShareHeatCard
+                stats={heatStats}
+                sel="zodiac"
+                selected={null}
+                onSelect={() => {}}
+                zodiacMap={{}}
+                hideIssue
+              />
+            </div>
+          ) : (
+            <div className="pv-card"><div className="pv-card-h">热力图</div><div className="pv-card-b pv-empty">请勾选左侧平台</div></div>
+          )}
+
+          {/* 5 12肖排行榜 */}
+          <div className="pv-card">
+            <div className="pv-card-h">12肖排行榜</div>
+            <div className="pv-card-b">
+              {selectedRows.length ? (
+                <>
+                  <div className="pv-sub">按勾选平台中包含该生肖的占比排序</div>
+                  <ZodFreqBars rows={rankRows} />
+                </>
+              ) : <div className="pv-empty">请勾选左侧平台</div>}
+            </div>
+          </div>
+
+          {/* 6 近10期开奖历史 */}
+          <div className="pv-card">
+            <div className="pv-card-h">近10期开奖 <span className="pv-sub">从新到旧</span></div>
+            <div className="pv-card-b pv-flush">
+              {recent.length ? (
+                <table className="pv-draw-table">
+                  <thead>
+                    <tr><th>日期</th><th>期数</th><th>开奖号码</th></tr>
+                  </thead>
+                  <tbody>
+                    {recent.map((d) => (
+                      <tr key={d.id}>
+                        <td className="pv-draw-date">{String(d.draw_date).replace(/-/g, '/')}</td>
+                        <td className="pv-draw-issue">{d.issue_number}期</td>
+                        <td><div className="pv-draw-balls"><DrawBalls d={d} /></div></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : <div className="pv-empty">暂无开奖数据</div>}
+            </div>
+          </div>
+        </div>
+      </div>

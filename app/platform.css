@@ -1,0 +1,388 @@
+/* ===== 平台预测（按月）宽表 / 平台排行分析 ===== */
+.pf-scroll { overflow: auto; max-height: 78vh; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; border-top: 1px solid #d4d4d4; border-left: 1px solid #d4d4d4; background: #fff; }
+@media (max-width: 900px) { .pf-scroll { touch-action: pan-x pan-y; } }
+.pf-tb { border-collapse: separate; border-spacing: 0; font-size: 13px; white-space: nowrap; }
+.pf-tb th, .pf-tb td { border-right: 1px solid #d4d4d4; border-bottom: 1px solid #d4d4d4; padding: 0 6px; text-align: center; background: #fff; }
+.pf-tb thead th { position: sticky; z-index: 3; font-weight: 600; color: #333; }
+.pf-tb .sl { position: sticky; z-index: 2; }
+.pf-tb thead th.sl { z-index: 5; }
+.pf-tb td.miss { background: #d9d9d9; }
+.pf-tb td.pending { color: #999; }
+.pf-tb td.res.hit { background: #c1e87f; color: #1f3d0a; }
+.pf-tb td.res.dead { background: #ffb8b8; color: #c62828; }
+.pf-tb td.pred { min-width: 170px; letter-spacing: 1px; }
+.pf-tb td.killed { min-width: 84px; }
+.pf-tb td.res { min-width: 58px; }
+.pf-tb tr:hover td:not(.miss):not(.hit):not(.dead) { background: #dfeafb; }
+/* 手机/触摸：整行选中态更明显，并在首列加一条蓝色标记 */
+.pf-tb tbody tr:hover td:first-child, .pf-tb tbody tr:active td:first-child { box-shadow: inset 3px 0 0 #4f7fc0; }
+.pf-tb tbody tr:active td:not(.miss):not(.hit):not(.dead) { background: #d6e6fb; }
+/* 平台预测表内的细边框：加深一档，在彩色底色单元格上也能看清（仅改颜色，仍为 1px；粗边框由行内样式控制，不受影响） */
+.pf-grid th, .pf-grid td { border-right-color: #8f8f8f; border-bottom-color: #8f8f8f; }
+.pf-title { font-size: 14px; font-weight: 600; color: #1a3a6b; margin: 18px 0 8px; }
+.pf-hint { font-size: 12px; color: #888; margin-bottom: 8px; }
+
+/* 「固定日期/开奖」开关：与月份按钮区分（虚线描边 / 开启后绿色实线） */
+.pin-btn { padding: 3px 12px; line-height: 20px; border: 1px dashed #9aa4b2; border-radius: 20px; background: #fff; color: #6b7788; font-size: 12.5px; font-family: inherit; cursor: pointer; }
+.pin-btn:hover { border-color: #4f7fc0; color: #4f7fc0; }
+.pin-btn.on { border-style: solid; border-color: #7bbf5a; background: #eef8e6; color: #2e6b12; }
+.pin-sep { width: 1px; align-self: stretch; margin: 3px 4px; background: #d8dde5; }
+.pf-flabel { font-size: 12px; color: #8a94a3; align-self: center; margin: 0 2px 0 4px; }
+.pf-url { display: block; font-weight: normal; font-size: 12px; color: #1a73e8; text-decoration: none; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-url:hover { text-decoration: underline; color: #1558c0; }
+
+.rk-tb th, .rk-tb td { height: 30px; }
+.rk-tb thead th { position: sticky; top: 0; z-index: 3; }
+.rk-desc { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; margin-top: 6px; font-size: 12.5px; color: #6b7788; line-height: 1.7; }
+.rk-desc b { color: #2f3a4a; }
+.rk-legend { display: inline-flex; align-items: center; gap: 10px; }
+.rk-chip { display: inline-flex; align-items: center; gap: 4px; }
+.rk-chip i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid #d4d8de; }
+
+/* 吸顶 tab 栏：宽屏贴视口顶部；窄屏需让出顶部窄栏(48px) */
+:root { --stick-top: 0px; }
+@media (max-width: 899px) { :root { --stick-top: 48px; } }
+.sticky-bar { position: sticky; top: var(--stick-top); z-index: 30; background: #fff; margin: -18px -18px 12px; padding: 14px 18px 0; border-radius: 12px 12px 0 0; }
+.sticky-bar.plain { background: #f4f6f9; margin: 0; padding: 8px 0; border-radius: 0; }
+
+/* 平台优劣：紧凑的顶部 tab + 筛选栏 */
+.sticky-bar.pf-compact { padding-top: 8px; }
+.pf-compact .subtab-bar { margin-bottom: 6px; }
+.pf-compact .subtab-btn { padding: 4px 12px; font-size: 12.5px; }
+.pf-compact .year-btns { gap: 4px; margin-bottom: 6px; align-items: center; }
+.pf-compact .year-btn { padding: 0 9px; line-height: 20px; font-size: 12px; }
+.pf-compact .pf-flabel { margin: 0 2px; }
+.pf-compact .pin-sep { margin: 4px 6px; }
+
+/* 预测数据录入：弹窗表单（左标签右控件） */
+.pe-head { display: flex; align-items: baseline; gap: 10px; padding: 12px 22px 4px; }
+.pe-title { font-size: 15.5px; font-weight: 700; color: #2f3a4a; }
+.pe-sub { font-size: 12px; color: #6b7788; background: #eef3fa; border-radius: 10px; padding: 1px 10px; }
+.pe-group { margin: 7px 0 6px; padding-left: 7px; border-left: 3px solid #4f7fc0; font-size: 12.5px; font-weight: 600; color: #3b4656; }
+.pe-row { display: grid; grid-template-columns: 80px 1fr; column-gap: 8px; align-items: start; margin-bottom: 6px; }
+.pe-label { padding-top: 6px; text-align: right; font-size: 12.5px; color: #3b4656; white-space: nowrap; }
+.pe-label i { color: #d32f2f; font-style: normal; margin-right: 3px; }
+.pe-static { display: inline-flex; align-items: center; min-height: 30px; font-size: 12.5px; color: #2f3a4a; }
+.pe-muted { color: #a0a8b4; font-size: 12px; }
+.pe-hint { margin-top: 2px; font-size: 11.5px; color: #8a94a3; line-height: 1.45; }
+.pe-hint.err { color: #d32f2f; }
+.pe-form .MuiInputBase-root { min-height: 32px; }
+.pe-form .MuiInputBase-input { font-size: 12.5px; padding-top: 6.5px; padding-bottom: 6.5px; }
+.pe-hit { display: inline-block; padding: 2px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+.pe-foot { padding: 8px 22px !important; background: #f6f8fb; border-top: 1px solid #e5e9ef; gap: 6px; }
+/* 预测数据录入：左侧「月-日」列表 */
+.pe-nav { width: 150px !important; overflow-x: hidden !important; top: calc(var(--stick-top) + 104px) !important; max-height: calc(100vh - 124px) !important; padding: 6px !important; }
+.sn-month { position: sticky; top: -6px; z-index: 1; background: #fff; padding: 6px 8px 3px; font-size: 11.5px; font-weight: 700; color: #8a94a3; }
+.pe-day { display: flex !important; align-items: center; justify-content: space-between; padding: 6px 8px !important; font-size: 12.5px !important; }
+.pe-day em { font-style: normal; font-size: 10.5px; margin-left: 4px; padding: 0 4px; border-radius: 6px; background: #fde7c8; color: #b45f06; }
+.pe-day.active em { background: rgba(255,255,255,.28); color: #fff; }
+.pe-day b { font-weight: 600; font-size: 11px; color: #4f7fc0; }
+.pe-day.active b { color: #fff; }
+
+/* 开奖历史：粗细边框表格的单元格内边距（行内样式负责粗边框） */
+.ds-tb td { padding: 6px 8px; }
+.ds-tb tbody tr:hover td { background: #f2f7ff; }
+
+/* 预测数据录入：月份折叠头 + 缺失标签 */
+.pe-month { display: flex; align-items: center; gap: 4px; width: 100%; padding: 6px 4px; margin-top: 2px; border: 0; border-radius: 6px; background: #f3f6fa; cursor: pointer; font-family: inherit; text-align: left; }
+.pe-month:hover { background: #e9f0fa; }
+.pe-month.open { background: #e4edf8; }
+.pe-caret { width: 12px; font-size: 11px; color: #6b7788; }
+.pe-ym { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 700; color: #3b4656; }
+.pe-tag { flex: none; font-style: normal; font-size: 10.5px; line-height: 16px; padding: 0 5px; border-radius: 8px; white-space: nowrap; }
+.pe-tag.full { background: #d5f0c8; color: #2e6b12; }
+.pe-tag.part { background: #fff0c2; color: #9a6b00; }
+.pe-tag.all { background: #ffd0d0; color: #b3261e; }
+.pe-tag.none { background: #e9ecef; color: #6b7788; }
+.pe-day.empty span { color: #b3261e; }
+.pe-today { font-size: 13px; color: #3b4656; background: #fff6e0; border: 1px solid #f3dca0; border-radius: 14px; padding: 2px 12px; line-height: 22px; white-space: nowrap; }
+.pe-today b { color: #b45f06; }
+.pe-today em { font-style: normal; color: #9a6b00; font-size: 12px; }
+/* 右侧表格区撑满到视口底部 */
+.pe-body { display: flex; flex-direction: column; min-height: calc(100vh - 118px); }
+.pe-scroll { flex: 1 1 auto; min-height: 220px; max-height: calc(100vh - 150px); }
+.pe-day.empty.active span { color: #fff; }
+
+/* 预测数据录入：吸顶栏浅色底 + 分隔线 + 投影，与下方内容区分开 */
+.sticky-bar.pe-sticky { background: #eef3fa; border-bottom: 1px solid #cfd8e6; box-shadow: 0 6px 10px -6px rgba(47,58,74,.28); padding-bottom: 6px; margin-bottom: 12px; }
+.pe-sticky .subtab-bar { border-bottom: none; gap: 6px; align-items: center; margin-bottom: 8px; }
+.pe-sticky .subtab-btn {
+  padding: 5px 14px; margin-bottom: 0; border: 1px solid #d5e0ef; border-radius: 8px;
+  background: rgba(255,255,255,.68); color: #56657a; font-weight: 400;
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+}
+.pe-sticky .subtab-btn:hover { background: #fff; color: #3f6fb0; border-color: #bcd0ea; }
+.pe-sticky .subtab-btn.active {
+  background: #4f7fc0; border-color: #4f7fc0; color: #fff; font-weight: 600;
+  box-shadow: 0 2px 6px rgba(79,127,192,.28);
+}
+.pe-sticky .subtab-btn.active:hover { background: #4f7fc0; border-color: #4f7fc0; color: #fff; }
+.pe-sticky .year-btn:not(.active) { background: #fff; }
+
+/* 预测数据录入：卡片固定为一屏高度，仅左侧月份列表与右侧表格各自内部滚动 */
+.pe-card { display: flex; flex-direction: column; height: calc(100vh - var(--stick-top) - 32px); overflow: hidden; margin-bottom: 0; }
+.pe-card .sticky-bar.pe-sticky { position: static; flex: none; }
+.pe-card > .side-layout { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+.pe-card .pe-nav { position: static !important; width: 188px !important; height: 100%; max-height: none !important; overflow-y: auto !important; overflow-x: hidden !important; }
+.pe-card .pe-body { min-height: 0; height: 100%; }
+.pe-card .pe-scroll { flex: 1 1 0; min-height: 0; max-height: none; }
+.pe-d small { font-size: 11px; color: #8a94a3; margin-left: 3px; }
+.pe-d small.est { font-style: italic; }
+.pe-day.active .pe-d small { color: rgba(255,255,255,.85); }
+
+/* 生肖提取器：逻辑说明图标 */
+.ex-info { display: inline-flex; align-items: center; gap: 3px; margin: 0 4px 4px; padding: 2px 10px 2px 7px; border-radius: 14px; cursor: help; color: #4f7fc0; background: #fff; border: 1px solid #c9d6ea; }
+.ex-info em { font-style: normal; font-size: 12.5px; }
+.ex-info:hover { background: #e9f0fa; }
+
+/* 侧栏/抽屉底部：退出登录按钮 */
+.nav-logout { border: 1px solid #c9d8ee; background: #f5f9ff; color: #3f6fb0; border-radius: 6px; font-size: 11.5px; padding: 4px 9px; cursor: pointer; font-family: inherit; flex-shrink: 0; white-space: nowrap; }
+.nav-logout:hover { background: #e9f2ff; border-color: #a9c2e6; }
+
+/* 预测录入表单：只读行 / 类型标签 / 勾选行 */
+.pe-link a { color: #1a73e8; text-decoration: underline; word-break: break-all; font-size: 12.5px; }
+.pe-est { font-style: normal; font-size: 11.5px; color: #9a6b00; margin-left: 6px; }
+.pe-static { flex-wrap: wrap; gap: 6px; }
+.pe-type { display: inline-block; padding: 1px 9px; border-radius: 10px; font-size: 11.5px; color: #a0a8b4; background: #f1f3f6; }
+.pe-type.on { color: #fff; background: #4f7fc0; font-weight: 600; }
+.pe-checks { display: flex; gap: 6px; }
+.pe-killed { color: #b3261e; letter-spacing: 1px; font-size: 13px; }
+
+/* 平台下拉里「当天已添加」的选项 */
+.pe-added { font-style: normal; font-size: 11px; margin-left: 8px; padding: 0 6px; line-height: 16px; border-radius: 8px; background: #e9ecef; color: #6b7788; }
+.MuiAutocomplete-option.Mui-disabled { opacity: 1 !important; color: #a9b1bd !important; background: #f6f7f9; }
+
+/* Excel 导入预览分页条 */
+.tp-bar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; padding: 9px 12px; border-top: 1px solid #eef1f5; background: #fff; font-size: 13px; color: #606266; }
+.tp-total { margin-right: 10px; white-space: nowrap; }
+.tp-btn, .tp-arrow { min-width: 30px; height: 30px; box-sizing: border-box; padding: 0 6px; border: 1px solid #dcdfe6; border-radius: 3px; background: #fff; color: #606266; font-family: inherit; font-size: 13px; line-height: 28px; text-align: center; cursor: pointer; transition: color .15s, border-color .15s; }
+.tp-btn:hover, .tp-arrow:hover:not(:disabled) { color: #409eff; border-color: #c6e2ff; }
+.tp-btn.active { color: #409eff; border-color: #409eff; cursor: default; }
+.tp-arrow { color: #c0c4cc; font-size: 17px; padding: 0 4px; }
+.tp-arrow:disabled { color: #c0c4cc; cursor: not-allowed; background: #f5f7fa; }
+.tp-ellipsis { min-width: 24px; height: 30px; display: inline-flex; align-items: center; justify-content: center; color: #c0c4cc; letter-spacing: 0; user-select: none; }
+.tp-size { position: relative; margin-left: 10px; }
+.tp-size select { height: 30px; box-sizing: border-box; padding: 0 24px 0 9px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; color: #606266; font-family: inherit; font-size: 13px; cursor: pointer; appearance: none; -webkit-appearance: none; outline: none; }
+.tp-size select:hover { border-color: #c6e2ff; }
+.tp-size select:focus { border-color: #409eff; }
+.tp-caret { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #c0c4cc; font-size: 12px; }
+.tp-jump { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; white-space: nowrap; }
+.tp-jump input { width: 44px; height: 30px; box-sizing: border-box; border: 1px solid #dcdfe6; border-radius: 4px; text-align: center; font-family: inherit; font-size: 13px; color: #606266; outline: none; background: #fff; -moz-appearance: textfield; }
+.tp-jump input::-webkit-outer-spin-button, .tp-jump input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.tp-jump input:focus { border-color: #409eff; }
+
+/* 统计图表 hover 提示（与左侧表格字段一致） */
+.stat-tip { min-width: 168px; max-width: 260px; background: #fff; border: 1px solid #dfe5ee; border-radius: 8px; box-shadow: 0 6px 20px rgba(47,58,74,.16); padding: 8px 10px; font-size: 12px; color: #3b4656; pointer-events: none; }
+.stat-tip-fixed { position: fixed; z-index: 2000; pointer-events: none; }
+.stat-tip-row { display: flex; justify-content: space-between; gap: 16px; line-height: 19px; }
+.stat-tip-k { color: #8a94a3; white-space: nowrap; }
+.stat-tip-v { color: #3b4656; font-weight: 600; white-space: nowrap; text-align: right; }
+/* 热力图 hover：比通用图表提示更紧凑 */
+.stat-tip.heat-tip { min-width: 132px; max-width: 210px; padding: 4px 7px; font-size: 11px; border-radius: 6px; }
+.heat-tip .stat-tip-row { gap: 10px; line-height: 15px; }
+.heat-tip .stat-tip-k { font-size: 10.5px; }
+.heat-tip .stat-tip-v { font-size: 11px; font-weight: 500; }
+.heat-tip .stat-tip-row.remark { gap: 1px; margin-top: 1px; }
+
+/* Excel 导入：首次打开的空状态上传区 */
+.excel-drop-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: clamp(320px, 54vh, 560px); padding: 8px 0; }
+.excel-drop {
+  width: min(560px, 100%); min-height: 258px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  padding: 26px 24px; text-align: center; cursor: pointer; outline: none;
+  border: 1.5px dashed #b9cbe4; border-radius: 16px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(79,127,192,.10), rgba(79,127,192,0) 62%),
+    linear-gradient(180deg, #fbfdff 0%, #f2f7fe 100%);
+  transition: border-color .2s, box-shadow .2s, transform .2s, background .2s;
+}
+.excel-drop:hover { border-color: #7fa6d9; box-shadow: 0 10px 28px rgba(79,127,192,.14); transform: translateY(-2px); }
+.excel-drop.drag { border-color: #4f7fc0; background: linear-gradient(180deg, #f5f9ff 0%, #e9f2fd 100%); box-shadow: 0 12px 32px rgba(79,127,192,.2); transform: translateY(-2px); }
+.excel-drop.busy { cursor: progress; }
+.excel-drop:focus-visible { outline: 2px solid #4f7fc0; outline-offset: 3px; }
+.excel-drop-icon {
+  width: 76px; height: 76px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center; color: #4f7fc0;
+  background: radial-gradient(circle at 35% 30%, #fff, #dfeaf8 72%);
+  box-shadow: inset 0 0 0 1px #d6e3f4, 0 6px 16px rgba(79,127,192,.16);
+  animation: excel-float 3.2s ease-in-out infinite;
+}
+@keyframes excel-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.excel-drop-title { font-size: 15px; font-weight: 600; color: #2f3a4a; }
+.excel-drop-sub { font-size: 12.5px; color: #6b7788; }
+.excel-drop-hint { font-size: 11.5px; color: #8a94a3; line-height: 1.6; max-width: 430px; margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) { .excel-drop-icon { animation: none; } }
+
+/* ===== 预测查看：左侧平台选择 + 右侧 2×2 四块 ===== */
+.pv-page { display: flex; gap: 0; width: 100%; height: calc(100vh - 32px); min-height: 560px; }
+.pv-left {
+  flex: 0 0 var(--pv-left-pct, 25%); min-width: 20%; max-width: 30%; display: flex; flex-direction: column;
+  background: #fff; border: 1px solid #d4d4d4; border-radius: 6px; overflow: visible;
+}
+/* 左侧平台栏拖动手柄 */
+.pv-resizer {
+  flex: 0 0 10px; align-self: stretch; position: relative; cursor: col-resize;
+  touch-action: none; user-select: none;
+}
+.pv-resizer::before {
+  content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px;
+  background: #d8dde5; border-radius: 1px; transition: background .15s;
+}
+.pv-resizer:hover::before, .pv-resizer:active::before { background: #4f7fc0; }
+.pv-left-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; border-bottom: 1px solid #e5e9ef; flex: none; }
+.pv-count { font-size: 12px; color: #8a94a3; white-space: nowrap; }
+/* 时间选择：按钮 + 展开的「月-日」导航（与预测数据录入同款） */
+.pv-left-head .pv-flabel { margin: 0; }
+.pv-date-wrap { position: relative; }
+.pv-date-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+  border: 1px solid #d5e0ef; border-radius: 8px; background: #fff; color: #2f3a4a;
+  font-family: inherit; font-size: 12.5px; cursor: pointer;
+}
+.pv-date-btn:hover { border-color: #4f7fc0; color: #3f6fb0; }
+.pv-date-btn b { font-size: 13.5px; }
+.pv-date-iss { font-size: 11px; color: #8a94a3; }
+/* 浮层：不挤占下方平台列表，宽度收窄到和生肖提取器的日期栏一致 */
+.pv-daynav {
+  position: absolute; top: calc(100% + 5px); left: 0; z-index: 40;
+  width: 220px; max-height: 320px; overflow: auto; padding: 6px 8px;
+  background: #fff; border: 1px solid #d9e2ef; border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(47,58,74,.18);
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+}
+.pv-daynav .side-nav.pe-nav {
+  position: static !important; top: auto !important; width: 100% !important;
+  max-height: none !important; border: 0 !important; border-radius: 0 !important;
+  padding: 0 !important; overflow: visible !important; display: block !important; flex-wrap: nowrap !important;
+}
+.pv-daynav .sn-item { width: 100% !important; text-align: left !important; }
+.pv-list { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; border-radius: 0 0 6px 6px; }
+.pv-list .MuiTableCell-root { padding: 5px 8px; font-size: 12.5px; color: #3b4656; border-right: 1px solid #e5e9ef; }
+.pv-list .MuiTableCell-root:last-child { border-right: 0; }
+.pv-list .MuiTableCell-head { padding: 6px 8px; font-size: 12.5px; font-weight: 600; color: #6b7788; background: #f3f6fa; white-space: nowrap; }
+.pv-name span { line-height: 1.4; white-space: normal; word-break: break-word; }
+.pv-risk { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11.5px; line-height: 17px; white-space: nowrap; }
+.pv-muted { color: #a0a8b4; }
+
+.pv-right { flex: 1 1 0; min-width: 0; height: 100%; }
+.pv-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; height: 100%; }
+.pv-grid > * { min-width: 0; min-height: 0; }
+/* 热力图复用频率统计的卡片；田字格里宽度有限，标题/说明改为上下两行，避免“热力图”被折行 */
+.pv-heat { display: flex; min-width: 0; min-height: 0; }
+.pv-heat > div { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; }
+.pv-heat > div > div:first-child { display: block !important; }
+.pv-heat > div > div:first-child > span { display: block; }
+.pv-heat > div > div:first-child > span:first-child { white-space: nowrap; }
+.pv-heat > div > div:first-child > span:last-child { margin-top: 2px; font-size: 11.5px; line-height: 1.5; text-wrap: balance; }
+/* 小屏高度不足时让树图容器收缩，避免热力图内容溢出到下一行 */
+.pv-heat > div > div:nth-child(3) { min-height: 0 !important; }
+/* 图例在四宫格里压缩成一行 */
+.pv-heat > div > div:last-child span { font-size: 10px !important; padding: 2px 5px !important; }
+.pv-card {
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  background: #fff; border: 1px solid #d4d4d4; border-radius: 6px;
+}
+.pv-card-h {
+  display: flex; align-items: baseline; gap: 8px; flex: none;
+  padding: 8px 12px; border-bottom: 1px solid #eef1f5;
+  font-size: 13.5px; font-weight: 600; color: #1a3a6b;
+}
+.pv-card-b { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; -webkit-overflow-scrolling: touch; }
+.pv-card-b.pv-flush { padding: 0; }
+/* 12肖排行榜：田字格高度有限，压缩行高让 12 个生肖全部露出 */
+.pv-rank .pv-card-h { padding: 6px 10px; }
+.pv-rank .pv-card-b { padding: 4px 8px; }
+.pv-rank .zbars { gap: 2px; }
+.pv-rank .zbar-row { gap: 5px; min-height: 16px; }
+.pv-rank .zbar-lbl { width: 22px; height: 16px; line-height: 16px; font-size: 11px; border-radius: 4px; }
+.pv-rank .zbar-track { height: 12px; border-radius: 4px; }
+.pv-rank .zbar-fill { border-radius: 4px; }
+.pv-rank .zbar-fill span { font-size: 9.5px; padding-left: 4px; }
+.pv-rank .zbar-val { width: 38px; font-size: 10.5px; }
+.pv-sub { font-size: 11.5px; font-weight: 400; color: #8a94a3; }
+.pv-empty { color: #8a94a3; text-align: center; padding: 22px 10px; font-size: 12.5px; }
+
+/* 3 提取器：单行表格，样式参考生肖提取器（区块表头、行底色、12 生肖格、历史记录） */
+.pv-ex-table { width: 100%; min-width: 560px; table-layout: fixed; border-collapse: collapse; font-size: 12px; color: #2f3a4a; }.pv-ex-table th, .pv-ex-table td {
+  height: 24px; padding: 0 2px; border: 1px solid #8f8f8f;
+  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pv-ex-table thead th { position: sticky; z-index: 2; }
+.pv-ex-table thead tr:first-child th {
+  top: 0; height: 24px; background: #b4c7e7; color: #1a3a6b;
+  font-weight: 700; font-size: 12px; border-top: 2px solid #3a3a3a; border-bottom: 1px solid #8f8f8f;
+}
+.pv-ex-table thead tr:nth-child(2) th { top: 22px; height: 28px; font-weight: 600; border-bottom: 2px solid #3a3a3a; }
+.pv-ex-table thead th.c-name { background: #b4c7e7; text-align: left; padding-left: 5px; }
+.pv-ex-table thead th.c-content { background: #b4c7e7; }
+.pv-ex-table thead th.c-zod { background: #b4c7e7; }
+.pv-ex-table thead th.c-hit { background: #c5e384; }
+.pv-ex-table thead th.c-miss { background: #f4a7b0; }
+.pv-ex-table tbody td { height: 24px; }
+.pv-ex-table tbody td.c-name { text-align: left; padding-left: 5px; font-weight: 600; }
+.pv-ex-table tbody td.c-content { font-size: 12.5px; letter-spacing: .5px; }
+.pv-ex-table tbody td.c-zod { font-size: 12px; }
+.pv-ex-table tbody td.c-hit, .pv-ex-table tbody td.c-miss { font-size: 11px; color: #3b4656; }
+.pv-ex-table tbody td.hot { color: #d32f2f; font-weight: 600; }
+.pv-ex-table tbody tr:last-child td { border-bottom: 2px solid #3a3a3a; }
+
+/* 6 近 10 期开奖：带表头、横竖边框、宽度自适应 */
+.pv-draw-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+.pv-draw-table th, .pv-draw-table td { border: 1px solid #d4d4d4; padding: 4px 6px; vertical-align: middle; }
+.pv-draw-table th { position: sticky; top: 0; z-index: 1; background: #f3f6fa; color: #6b7788; font-weight: 600; text-align: center; }
+.pv-draw-table th:nth-child(1) { width: 76px; }
+.pv-draw-table th:nth-child(2) { width: 54px; }
+.pv-draw-table td:nth-child(1), .pv-draw-table td:nth-child(2) { text-align: center; }
+.pv-draw-date, .pv-draw-issue { font-size: 12px; color: #6b7788; white-space: nowrap; }
+.pv-draw-balls { min-width: 0; }
+.pv-draw-balls .flex { gap: 2px !important; }
+.pv-draw-balls .w-9, .pv-draw-balls .w-10 { width: 20px !important; height: 20px !important; font-size: 11px; }
+
+/* 热力图 hover 的备注行：内容换行并标红 */
+.stat-tip-row.remark { display: flex; flex-direction: column; align-items: stretch; gap: 2px; margin-top: 2px; }
+.stat-tip-row.remark .stat-tip-v { white-space: normal; text-align: left; color: #d32f2f; font-weight: 600; }
+
+/* 较窄的四宫格：再压缩日期/期数列宽，给开奖号码留空间 */
+@media (max-width: 1400px) {
+  .pv-draw-table th:nth-child(1) { width: 68px; }
+  .pv-draw-table th:nth-child(2) { width: 48px; }
+}
+
+/* 小尺寸电脑（901~1180）：30/70 四宫格会被压得太窄，改为左栏上置 + 右侧 2 列自适应高度 */
+@media (max-width: 1180px) and (min-width: 901px) {
+  .pv-page { flex-direction: column; gap: 12px; height: auto; min-height: 0; }
+  .pv-resizer { display: none; }
+  .pv-left { flex: none; width: 100%; max-width: none; min-width: 0; max-height: 46vh; }
+  .pv-right { width: 100%; height: auto; }
+  .pv-grid { grid-template-rows: none; height: auto; }
+  .pv-grid > * { min-height: 360px; }
+  .pv-heat > div { min-height: 360px; }
+}
+
+@media (max-width: 900px) {
+  .pv-page { flex-direction: column; gap: 12px; height: auto; min-height: 0; }
+  .pv-resizer { display: none; }
+  .pv-left { flex: none; width: 100%; max-width: none; min-width: 0; max-height: 62vh; }
+  .pv-right { width: 100%; height: auto; }
+  .pv-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto; }
+  .pv-grid > * { min-height: 340px; }
+  .pv-grid > .pv-card { min-height: 240px; max-height: 60vh; }
+  .pv-grid > .pv-card > .pv-card-b { min-height: 0; }
+  .pv-daynav { width: 220px; max-height: 46vh; }
+
+  /* 录入/提取/重点推荐：手机端不要固定满屏高度，内容按需向下展开 */
+  .pe-card { height: auto; min-height: 0; overflow: visible; }
+  .pe-card > .side-layout { flex: none; min-height: 0; }
+  .pe-card .side-layout .pe-nav.pe-nav { width: 100% !important; height: auto !important; max-height: 46vh !important; }
+  .pe-card .pe-body { height: auto !important; min-height: 0; }
+  .pe-card .side-body { height: auto !important; overflow: visible !important; }
+  .pe-card .pe-scroll { flex: none; max-height: none; }
+}
+
+
+/* 预测查看右侧嵌入重点推荐 tab：占满容器高度 */
+.pv-embed { height: 100%; }
+/* 预测查看（开发中）右侧空状态 */
+.pv-dev-empty { height: 100%; min-height: 360px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 2px dashed #cfd8e6; border-radius: 12px; background: #f8fafc; color: #8a94a3; }
+.pv-dev-title { font-size: 22px; font-weight: 700; color: #6b7a90; }
+.pv-dev-sub { font-size: 13px; }
