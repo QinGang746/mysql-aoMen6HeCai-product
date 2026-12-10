@@ -141,6 +141,80 @@ export function parseNumberText(text: string): { numbers: number[]; unique: numb
 export type CoverageRow = { value: string; count: number; numbers: string[] };
 export type PickCoverage = { zodiac: CoverageRow[]; color: CoverageRow[]; wuxing: CoverageRow[] };
 
+// ---------------- 方案比较（收藏方案 → 比较工具） ----------------
+export type SchemeCompareInput = { id: number; name: string; numbers: number[] };
+export type SchemeComparePair = { i: number; j: number; overlap: number; union: number; jaccard: number };
+export type SchemeCompareResult = {
+  labels: string[];
+  counts: number[];
+  union: number[];
+  intersection: number[];
+  /** 出现 2 ~ n-1 次的号码，按「具体包含它的方案组合」分组，size 从多到少 */
+  partial: { k: number; indices: number[]; numbers: number[] }[];
+  /** 只出现在某一个方案里的号码，与输入顺序一致 */
+  exclusive: { id: number; name: string; numbers: number[] }[];
+  /** 号码 → 包含它的方案下标（升序） */
+  occurrences: Map<number, number[]>;
+  pairs: SchemeComparePair[];
+};
+
+/**
+ * 比较多个方案的号码集合：
+ * - intersection：所有方案都有
+ * - partial：被 2 ~ n-1 个方案包含
+ * - exclusive：只属于某一个方案
+ * 只按号码本身判断，不涉及生肖/波色（跨农历年也可比较）。
+ */
+export function compareSchemeSets(schemes: SchemeCompareInput[]): SchemeCompareResult {
+  const sets = schemes.map((s) => new Set(
+    (s.numbers ?? []).filter((n) => Number.isInteger(n) && n >= 1 && n <= 49),
+  ));
+  const occurrences = new Map<number, number[]>();
+  sets.forEach((set, i) => {
+    for (const n of set) {
+      const arr = occurrences.get(n) ?? [];
+      arr.push(i);
+      occurrences.set(n, arr);
+    }
+  });
+  const union = [...occurrences.keys()].sort((a, b) => a - b);
+  const n = schemes.length;
+  const intersection = n > 0 ? union.filter((x) => occurrences.get(x)!.length === n) : [];
+
+  const partialMap = new Map<string, { k: number; indices: number[]; numbers: number[] }>();
+  for (const x of union) {
+    const occ = occurrences.get(x)!;
+    const k = occ.length;
+    if (k > 1 && k < n) {
+      const key = occ.join(',');
+      const g = partialMap.get(key) ?? { k, indices: [...occ], numbers: [] };
+      g.numbers.push(x);
+      partialMap.set(key, g);
+    }
+  }
+  const partial = [...partialMap.values()].sort((a, b) => b.k - a.k || a.indices.join(',').localeCompare(b.indices.join(',')));
+
+  const exclusive = schemes.map((s, i) => ({
+    id: s.id,
+    name: s.name,
+    numbers: union.filter((x) => occurrences.get(x)!.length === 1 && occurrences.get(x)![0] === i),
+  }));
+
+  const pairs: SchemeComparePair[] = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const a = sets[i];
+      const b = sets[j];
+      let overlap = 0;
+      for (const x of a) if (b.has(x)) overlap++;
+      const uni = a.size + b.size - overlap;
+      pairs.push({ i, j, overlap, union: uni, jaccard: uni ? overlap / uni : 0 });
+    }
+  }
+
+  return { labels: schemes.map((s) => s.name), counts: sets.map((s) => s.size), union, intersection, partial, exclusive, occurrences, pairs };
+}
+
 const ZODIACS = [...'鼠牛虎兔龙蛇马羊猴鸡狗猪'];
 
 /** 号码覆盖：按当前农历年的号码属性，统计生肖 / 波色 / 五行覆盖与各分类号码 */

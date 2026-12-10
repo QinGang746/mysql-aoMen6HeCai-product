@@ -2,7 +2,7 @@
  * 只缓存静态资源与离线页；绝不缓存 /api 响应或登录后的 HTML，避免跨账号数据串用。
  * 升级部署时修改 CACHE 版本号即可清理旧缓存。
  */
-const CACHE = 'dashboard-static-v1';
+const CACHE = 'dashboard-static-v2';
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icons/icon-192.png', '/icons/icon-512.png'];
 

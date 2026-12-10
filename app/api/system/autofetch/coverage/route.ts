@@ -10,7 +10,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
 export async function GET(req: NextRequest) {
-  const auth = await requireApiAuth(['system.autofetch.execute']);
+  const auth = await requireApiAuth(['system.autofetch.run']);
   if (!auth.ok) return auth.res;
   const sp = req.nextUrl.searchParams;
   const from = sp.get('dateFrom') ?? '';

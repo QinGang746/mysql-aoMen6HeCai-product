@@ -11,7 +11,7 @@ export const maxDuration = 300;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.autofetch.config']);
+  const auth = await requireApiAuthAll(['system.autofetch.sources', 'system.autofetch.sources.tag']);
   if (!auth.ok) return auth.res;
   let r;
   try {

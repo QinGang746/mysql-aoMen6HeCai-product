@@ -31,6 +31,24 @@ const tabsSx = {
 /** 平台类页面统一 Tab 样式（挑码工具等固定 Tab 页面可直接复用） */
 export const PLATFORM_TABS_SX = tabsSx;
 
+// 页面级「一块一块」Tab：参考自动采集页（浅灰块 + 选中蓝底 + 底部指示线），
+// 高度在原 30/26 基础上 +5，块与块之间间隔 4px。
+export const BLOCK_TABS_SX = {
+  minHeight: 35,
+  pt: '2px',
+  borderBottom: '1px solid #cfd8e6',
+  '& .MuiTabs-indicator': { height: 3, bgcolor: '#4f7fc0' },
+  '& .MuiTab-root': {
+    minHeight: 31, minWidth: 0, px: 1.25, py: 0.2, mr: '4px',
+    fontSize: 12.5, lineHeight: 1.2, color: '#5f6b7a', textTransform: 'none',
+    bgcolor: '#f3f5f8', borderRadius: '7px 7px 0 0', transition: 'background .15s, color .15s',
+  },
+  '& .MuiTab-root:last-of-type': { mr: 0 },
+  '& .MuiTab-root:hover': { bgcolor: '#e4edf8', color: '#2f5f9f' },
+  '& .MuiTab-root.Mui-selected': { bgcolor: '#4f7fc0', color: '#fff', fontWeight: 600 },
+  '& .MuiTab-root.Mui-selected:hover': { bgcolor: '#4f7fc0', color: '#fff' },
+};
+
 export default function PlatformTypeTabs({
   value,
   onChange,

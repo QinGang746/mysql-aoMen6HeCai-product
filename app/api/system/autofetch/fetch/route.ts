@@ -2,7 +2,7 @@
 // body: { platformIds?: number[], onlyDraw?: number }
 // 返回逐条解析结果 + 与库内比对（new/same/diff/挂起），由前端确认后再调 /save
 import { NextRequest, NextResponse } from 'next/server';
-import { requireApiAuthAll } from '@/lib/auth/guard';
+import { requireApiAuth } from '@/lib/auth/guard';
 import { fetchForReview } from '@/lib/fetch/task';
 import { writeActionLog } from '@/lib/auth/actionLog';
 import { clientIp } from '@/lib/auth/session';
@@ -12,7 +12,7 @@ export const maxDuration = 300;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.autofetch.execute']);
+  const auth = await requireApiAuth(['system.autofetch.monitor.run', 'system.autofetch.run']);
   if (!auth.ok) return auth.res;
   const b = await req.json().catch(() => ({}));
 

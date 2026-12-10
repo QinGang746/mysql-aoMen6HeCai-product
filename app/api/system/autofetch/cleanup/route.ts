@@ -13,7 +13,7 @@ const KEEP_DAYS = 90;
 
 export async function POST(req: Request) {
   try {
-    const auth = await requireApiAuthAll(['system.autofetch.config']);
+    const auth = await requireApiAuthAll(['system.autofetch.logs', 'system.autofetch.logs.cleanup']);
     if (!auth.ok) return auth.res;
 
     const conn = await pool.getConnection();

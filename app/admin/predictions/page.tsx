@@ -12,6 +12,7 @@ import UploadFile from '@mui/icons-material/UploadFile';
 import Autorenew from '@mui/icons-material/Autorenew';
 import LibraryAddCheckOutlined from '@mui/icons-material/LibraryAddCheckOutlined';
 import PredictionExcelImport from '@/components/PredictionExcelImport';
+import PredictionHistoryDialog from '@/components/PredictionHistoryDialog';
 import PlatformTypeTabs, { FOCUS_TAB, ALL_TAB } from '@/components/PlatformTypeTabs';
 import { useApi } from '@/components/useApi';
 import { useAuth } from '@/components/AuthProvider';
@@ -21,7 +22,6 @@ import { localToday } from '@/lib/dates';
 import DayNav from '@/components/DayNav';
 import { downloadCsv } from '@/lib/csv';
 import { logExport } from '@/lib/exportAudit';
-import { EXPORT_ACTIONS } from '@/components/ExportHtmlButton';
 
 const HITS = ['待开奖', '命中', '未命中'];
 const ZODIAC = '鼠牛虎兔龙蛇马羊猴鸡狗猪';
@@ -79,7 +79,9 @@ export default function PredictionEntry() {
   const { permissions } = useAuth();
   const canEdit = permissions.includes('admin.predictions.edit');
   const canImport = permissions.includes('admin.predictions.import');
-  const canExportCsv = permissions.includes(EXPORT_ACTIONS['/admin/predictions']);
+  const canExportCsv = permissions.includes('admin.predictions.csv');
+  const canFillDefault = permissions.includes('admin.predictions.fillDefault');
+  const canRecalc = permissions.includes('admin.predictions.recalc');
   const cols = canEdit ? COLS : COLS.filter((c) => c.k !== 'op');
   const blocks = canEdit ? BLOCKS : BLOCKS.slice(0, 4);
 
@@ -102,6 +104,7 @@ export default function PredictionEntry() {
   const [updating, setUpdating] = useState(false);
   const [filling, setFilling] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [hist, setHist] = useState<{ platformId: number; platformName: string; channelName: string | null } | null>(null);
 
   const activeType = tab === FOCUS_TAB || tab === ALL_TAB ? '' : tab;
   const scopeGroup = tab === FOCUS_TAB ? FOCUS_TAB : ALL_TAB;
@@ -138,7 +141,7 @@ export default function PredictionEntry() {
         cur, r.issue_number, r.source_sheet, typeLabel(r), r.platform_name, r.channel_name,
         r.prediction_content, r.killed_content, r.hit_result, r.remark, r.source_file === '手工录入' ? '手工' : '导入',
       ]));
-    logExport({ page: '/admin/predictions', title: '预测数据', format: 'csv', actionCode: EXPORT_ACTIONS['/admin/predictions'], scope: `${cur} · ${groupLabel}`, rows: real.length });
+    logExport({ page: '/admin/predictions', title: '预测数据', format: 'csv', actionCode: 'admin.predictions.csv', scope: `${cur} · ${groupLabel}`, rows: real.length });
   };
 
   const reload = () => setTick((t) => t + 1);
@@ -254,7 +257,13 @@ export default function PredictionEntry() {
       case 'sheet': return [r.source_sheet, st];
       case 'type': return [typeLabel(r), st];
       case 'platform': return [r.platform_name, st];
-      case 'channel': return [r.channel_name, { ...st, textAlign: 'left' }];
+      case 'channel': return [r.channel_name ? (
+        <button type="button" className="pe-channel-link" title="查看该平台栏目的历史预测内容"
+          onClick={() => {
+            const pid = Number(r.platform_id);
+            if (Number.isInteger(pid) && pid > 0) setHist({ platformId: pid, platformName: r.platform_name, channelName: r.channel_name });
+          }}>{r.channel_name}</button>
+      ) : '—', { ...st, textAlign: 'left' }];
       case 'content': return [r.placeholder ? <span style={{ color: '#9aa5b1', fontStyle: 'italic' }}>未录入</span> : r.prediction_content, { ...st, letterSpacing: 1, fontSize: 12, background: r.hit_result === '未命中' ? GRAY : undefined }];
       case 'killed': return [r.killed_content, { ...st, fontSize: 12 }];
       case 'hit': return [r.hit_result, { ...st, fontSize: 12, background: HIT_BG[r.hit_result], color: HIT_FG[r.hit_result] }];
@@ -333,11 +342,11 @@ export default function PredictionEntry() {
           {canImport && (
             <Button size="small" variant="outlined" startIcon={<UploadFile />} onClick={() => setImportOpen(true)} disabled={loading} sx={{ mr: 1 }}>Excel导入</Button>
           )}
-          {canEdit && (
+          {canFillDefault && (
             <Button size="small" variant="outlined" startIcon={filling ? <CircularProgress size={14} /> : <LibraryAddCheckOutlined />}
               onClick={fillDefaults} disabled={filling || loading || cur > today} sx={{ mr: 1 }}>补默认值</Button>
           )}
-          {canEdit && (
+          {canRecalc && (
             <Button size="small" variant="outlined" startIcon={updating ? <CircularProgress size={14} /> : <Autorenew />}
               onClick={updateResults} disabled={updating || loading} sx={{ mr: 1 }}>更新结果</Button>
           )}
@@ -523,6 +532,13 @@ export default function PredictionEntry() {
         />
       )}
 
+      <PredictionHistoryDialog
+        open={!!hist}
+        onClose={() => setHist(null)}
+        platformId={hist?.platformId ?? null}
+        platformName={hist?.platformName}
+        channelName={hist?.channelName}
+      />
       <Snackbar open={!!toast} autoHideDuration={2800} onClose={() => setToast('')} message={toast} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} />
     </div>
   );

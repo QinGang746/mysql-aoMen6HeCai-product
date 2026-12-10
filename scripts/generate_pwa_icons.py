@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
-"""生成数据看板 PWA 图标（无需外部素材）。
+"""生成数据看板 PWA 图标。
 用法：python scripts/generate_pwa_icons.py
 输出：public/icons/icon-192.png、icon-512.png、maskable-512.png、apple-touch-icon.png、favicon-32.png、public/favicon.ico
+图标源图：scripts/icon-source.png（1024×1024）。当前素材为 Ant Design Icons「trophy」
+（@ant-design/icons-svg，MIT License）在品牌蓝渐变底上渲染；源图不存在时回退到下方纯 PIL 绘制。
 原生 App 图标源图在独立工程：mysql-aoMen6HeCai-product-app/assets/logo.png
 """
 from pathlib import Path
@@ -10,6 +12,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "public" / "icons"
 OUT.mkdir(parents=True, exist_ok=True)
+SOURCE = ROOT / "scripts" / "icon-source.png"
 SIZE = 1024
 
 
@@ -31,6 +34,14 @@ def gradient(size: int) -> Image.Image:
 
 
 def build() -> Image.Image:
+    # 优先使用 scripts/icon-source.png（当前为 Ant Design Icons「trophy」渲染图）
+    if SOURCE.exists():
+        img = Image.open(SOURCE).convert("RGBA")
+        if img.size != (SIZE, SIZE):
+            img = img.resize((SIZE, SIZE), Image.LANCZOS)
+        return img
+
+    # 源图缺失时的兜底：纯 PIL 绘制旧图标
     img = gradient(SIZE).convert("RGBA")
 
     # 背景装饰光斑：先画到透明层再合成，避免超出 alpha 通道变成纯白块

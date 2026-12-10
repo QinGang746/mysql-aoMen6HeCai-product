@@ -1,7 +1,7 @@
 // 挑码工具 · 方案收藏：删除当前用户自己的方案。
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
-import { requireApiAuth } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 
 export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -9,7 +9,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 
 // 共享 / 取消共享：仅创建者可操作；共享后所有拥有 admin.picker 的用户可见
 export async function PUT(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
-  const auth = await requireApiAuth(['admin.picker']);
+  const auth = await requireApiAuthAll(['admin.picker', 'admin.picker.schemes']);
   if (!auth.ok) return auth.res;
   const id = Number((await ctx.params).id);
   if (!Number.isInteger(id) || id <= 0) {
@@ -26,7 +26,7 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ id: string 
 }
 
 export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
-  const auth = await requireApiAuth(['admin.picker']);
+  const auth = await requireApiAuthAll(['admin.picker', 'admin.picker.schemes']);
   if (!auth.ok) return auth.res;
   const id = Number((await ctx.params).id);
   if (!Number.isInteger(id) || id <= 0) {

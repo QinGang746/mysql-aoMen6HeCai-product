@@ -2,7 +2,7 @@
 // GET 列表 / POST 新增。号码由服务端按条件重新计算，避免前端传入不一致的结果。
 import { NextRequest, NextResponse } from 'next/server';
 import { pool, query } from '@/lib/db';
-import { requireApiAuth } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 import { loadNumberMap } from '@/lib/numberMapDb';
 import { filterPickAny, filterPickNumbers, numbersText, toPickNumber, type PickConditions } from '@/lib/picker';
 
@@ -40,7 +40,7 @@ function sanitize(v: any): PickConditions {
 }
 
 export async function GET() {
-  const auth = await requireApiAuth(['admin.picker']);
+  const auth = await requireApiAuthAll(['admin.picker', 'admin.picker.schemes']);
   if (!auth.ok) return auth.res;
   const rows = await query<any>(
     `SELECT s.id, s.name, s.lunar_year, s.conditions_json, s.numbers_text, s.number_count,
@@ -88,7 +88,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuth(['admin.picker']);
+  const auth = await requireApiAuthAll(['admin.picker', 'admin.picker.schemes']);
   if (!auth.ok) return auth.res;
 
   const b = await req.json().catch(() => ({}));

@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function GET(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.autofetch.monitor']);
+  const auth = await requireApiAuthAll(['system.autofetch.run']);
   if (!auth.ok) return auth.res;
   const date = req.nextUrl.searchParams.get('date') ?? '';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ error: '日期格式不正确' }, { status: 400, headers: NO_STORE });

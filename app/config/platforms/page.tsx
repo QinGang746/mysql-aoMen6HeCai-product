@@ -24,7 +24,7 @@ import { SHEET_ORDER } from '@/lib/platform';
 import { addDays, localToday } from '@/lib/dates';
 import { ENTRY_TYPES, checkContent } from '@/lib/entry';
 import { VALIDATE_STATUS_LABEL, validatePredictionContent, type PredictionStatus } from '@/lib/predictionValidate';
-import PlatformTypeTabs, { FOCUS_TAB, ALL_TAB, PLATFORM_TABS_SX } from '@/components/PlatformTypeTabs';
+import PlatformTypeTabs, { FOCUS_TAB, ALL_TAB, BLOCK_TABS_SX } from '@/components/PlatformTypeTabs';
 import PredictionHistoryDialog from '@/components/PredictionHistoryDialog';
 import ParseModesTab from './ParseModesTab';
 
@@ -160,7 +160,7 @@ function fromDetail(p: PlatformDetail): Record<string, any> {
 
 function Chip({ text, bg, fg }: { text: string; bg: string; fg: string }) {
   return (
-    <span className="k-chip" style={{ background: bg, color: fg, minWidth: 0, padding: '2px 10px', fontSize: 11.5 }}>
+    <span className="k-chip" style={{ background: bg, color: fg, minWidth: 0, padding: '2px 8px', fontSize: 11.5, whiteSpace: 'nowrap' }}>
       {text}
     </span>
   );
@@ -683,7 +683,7 @@ export default function PlatformInfoPage() {
   }, [data?.sheets]);
 
   const pageTabs = (
-    <Tabs value={pageTab} onChange={(_, v) => setPageTab(v)} sx={PLATFORM_TABS_SX}>
+    <Tabs value={pageTab} onChange={(_, v) => setPageTab(v)} sx={BLOCK_TABS_SX}>
       <Tab value="info" label="平台信息" />
       <Tab value="parse" label="解析方案" />
       <Tab value="clean" label="数据清洗" />
@@ -793,7 +793,7 @@ export default function PlatformInfoPage() {
                       <InfoOutlinedIcon sx={{ fontSize: 14, color: '#4f7fc0', cursor: 'help', ml: 0.3, verticalAlign: 'middle' }} />
                     </Tooltip>
                   </TableCell>
-                  <TableCell width="6%">接口获取</TableCell>
+                  <TableCell width="8%" sx={{ whiteSpace: 'nowrap' }}>接口获取</TableCell>
                   <TableCell width="5%">排序
                     <Tooltip title={
                       <span style={{ fontSize: 12, lineHeight: 1.7 }}>
@@ -843,7 +843,7 @@ export default function PlatformInfoPage() {
                           ? <Chip text="启用" bg="#d9f0d5" fg="#2e6b12" />
                           : <Chip text="停用" bg="#e9ecef" fg="#6b7788" />}
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         {p.api_enabled === 1
                           ? <Chip text="已开启" bg="#e8f0fe" fg="#2f5fa8" />
                           : <Chip text="未开启" bg="#f3f5f8" fg="#8a94a3" />}

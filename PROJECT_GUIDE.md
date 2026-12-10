@@ -227,6 +227,7 @@ ON DUPLICATE KEY UPDATE
 - 解析失败/跳过明细在「导入失败」tab；重复明细在「跳过数据」tab；两处都应带日期、期号，便于定位。
 - 导入接口会重新校验、匹配平台、重算被杀内容、算命中/未命中，并按预测记录唯一键 upsert。
 - 「其它预测」里的 4肖/2肖是“杀”语义：特码不在预测集合才算命中。
+- 页内操作权限（2026-12-10）：`admin.predictions.import`（Excel 导入）、`admin.predictions.edit`（新增/编辑/删除）、`admin.predictions.csv`（导出 CSV）、`admin.predictions.fillDefault`（补默认值）、`admin.predictions.recalc`（更新结果）、`admin.predictions.export`（导出 HTML）。写接口用 `requireApiAuthAll([页面, 操作])`；`/api/predictions/recalc` 还允许 `platform.monthly` / `config.platforms`（平台预测、平台信息共用）。
 
 ### 5.3 登录检查
 
@@ -304,9 +305,10 @@ ON DUPLICATE KEY UPDATE
 ### 5.8 自动采集（系统管理 → 自动采集）
 
 - 页面：`/system/autofetch`，菜单 `system.autofetch`，`menu_scope='business'`，挂在「数据维护」`group.admin`。
-- 页内 Tab / 操作权限：
-  - Tab：`system.autofetch.monitor`（采集监控）、`system.autofetch.sources`（数据源）、`system.autofetch.logs`（任务日志）。
-  - 操作：`system.autofetch.execute`（立即采集）、`system.autofetch.retry`（重试）、`system.autofetch.config`（数据源配置）。
+- 页内 Tab / 操作权限（2026-12-10 细化；旧 `execute / retry / config` 已停用）：
+  - Tab：`system.autofetch.monitor`（采集监控）、`system.autofetch.sources`（数据源）、`system.autofetch.run`（手动采集）、`system.autofetch.pending`（挂起区）、`system.autofetch.logs`（任务日志）。
+  - 操作：`system.autofetch.monitor.run`（立即采集）、`system.autofetch.monitor.schedule`（定时调度设置）、`system.autofetch.sources.api`（单个数据源接口获取）、`system.autofetch.sources.test`（试采）、`system.autofetch.sources.edit`（编辑数据源）、`system.autofetch.sources.batchOn`（批量开启）、`system.autofetch.sources.batchOff`（批量关闭）、`system.autofetch.sources.tag`（全量打标）、`system.autofetch.sources.testBatch`（试采筛选结果）、`system.autofetch.pending.operate`（挂起区操作：结算落库/强制落库/清空）、`system.autofetch.logs.cleanup`（清理 90 天前历史）。
+  - 手动采集 Tab 内的获取/保存/挂起/重试操作由 `system.autofetch.run` 控制，不再单独拆分。
 - 数据源：直接读 `platform_info`；采集地址 = `plat_web_url`，按 URL 形态识别两类采集：
   - `forum_api`：论坛用户页 `https://站点/#/users/{userId}/forums/{postId}`，JSON 接口，一帖一期（17图库）。
   - `topic_html` / `article`：`/topic/{id}.html` 或 `/Article/ar_content/id/{id}.html`，正文在页面脚本内，一页多期。
@@ -418,13 +420,14 @@ ON DUPLICATE KEY UPDATE
 ### 5.11 挑码工具（数据维护）
 
 - 页面：`/admin/picker`，菜单 `admin.picker`（business，只写 `conf_menu`，不默认授权）。条件模型见 `lib/picker.ts`：同一分类内多选 = OR、跨分类 = AND、复合 = 生肖 AND 波色（多条之间 OR）；`01-24` 小、`25-49` 大。
-- 顶部两个 Tab：「挑码工具」= 条件按键 + 精准号码 + 备选号码；「收藏方案」= 上区块同时展示合并后的精准/备选号码球（并集/交集，可分别复制），下区块为方案表格列表（分页、当前页全选、跨页勾选、批量删除、单条载入/删除）。
+- 顶部三个 Tab：「挑码工具」= 条件按键 + 精准号码 + 备选号码；「收藏方案」= 上区块同时展示合并后的精准/备选号码球（并集/交集，可分别复制），下区块为方案表格列表（分页、当前页全选、跨页勾选、批量删除、单条载入/删除）；「号码整理」= 粘贴解析去重与覆盖分析。
+- 页内权限（2026-12-10）：Tab `admin.picker.pick / admin.picker.schemes / admin.picker.organize`；操作 `admin.picker.compare`（比对方案，在收藏方案 Tab 使用）。收藏方案接口需页面 `admin.picker` + Tab `admin.picker.schemes`。
 - 第三个 Tab「号码整理」：粘贴多个方案的号码，宽松解析 1–49（`lib/picker.ts` 的 `parseNumberText`，支持分隔符/连续两位数字，忽略日期年份与越界），去重排序后可复制；用 `coverageOf` 展示生肖/波色/五行覆盖（当前农历年），支持带入当前精准/备选号码。
 - 复制号码统一走 `lib/clipboard.ts`（Clipboard API + `textarea/execCommand` 回退），适配内网 IP / 非 HTTPS。
 - 条件区 7 个分类（生肖/波色/大小/单双/五行/头数/尾数）标题右侧有「反选」：当前分类取反，未选时等于全选；复合条件不提供反选。
 - 「收藏方案」：保存当前条件时同时写入精准号码与备选号码（`numbers_text/number_count`、`any_numbers_text/any_count`，按登录用户隔离，最多返回 500 条）；保存时服务端按条件重算号码，不信任前端结果。
 - 接口：`GET/POST /api/admin/picker/schemes`、`DELETE /api/admin/picker/schemes/{id}`、`POST /api/admin/picker/schemes/bulk`（均需 `admin.picker`）。
-- SQL：`lottery_23-挑码方案收藏.sql`（建表）、`lottery_24-挑码方案补充备选号码.sql`（补 `any_numbers_text/any_count`）。
+- SQL：`lottery_23-挑码方案收藏.sql`（建表）、`lottery_24-挑码方案补充备选号码.sql`（补 `any_numbers_text/any_count`）、`lottery_26-权限细化-挑码工具与自动采集.sql`（页内 Tab/操作权限，见 5.8）。
 
 ## 6. 新增页面/接口的标准步骤
 
@@ -459,7 +462,7 @@ ON DUPLICATE KEY UPDATE
 
 ### 6.3 新增 SQL 迁移
 
-1. 文件名：`lottery_XX-描述.sql`（放在上级目录 `../mysql-aoMen6HeCai/2.1-DB-Init数据库SQL/` **根目录**；XX 接着现有编号；当前最新为 `lottery_24-系统自检.sql`，新增迁移从 25 开始；执行/归档移动由用户手动处理。注意 08 历史上是预测唯一键脚本，已被 07 整合，不要复用；文件内部标题可能写旧编号，以文件名和目录实际顺序为准）。
+1. 文件名：`lottery_XX-描述.sql`（放在上级目录 `../mysql-aoMen6HeCai/2.1-DB-Init数据库SQL/` **根目录**；XX 接着现有编号；当前最新为 `lottery_27-预测数据录入-操作权限.sql`，新增迁移从 28 开始；执行/归档移动由用户手动处理。注意 08 历史上是预测唯一键脚本，已被 07 整合，不要复用；文件内部标题可能写旧编号，以文件名和目录实际顺序为准）。
 2. 开头 `SET NAMES utf8mb4; USE lottery;`。
 3. 幂等：`IF NOT EXISTS`、`ON DUPLICATE KEY UPDATE`、`information_schema` 检查索引/字段。
 4. 应用：`node scripts/apply_sql_file.mjs <文件名>`（文件在根目录）；归档目录里的老文件如需执行，参数用 `（人工处理）已执行的SQL/<文件名>`。
@@ -483,7 +486,7 @@ ON DUPLICATE KEY UPDATE
 ## 8. 部署与安全
 
 - 环境变量：`DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME`，只在 `.env.local`，**不要提交/打印**。
-- 已有库升级（按文件名实际顺序，2026-12-02 最新）：`lottery_08_菜单权限升级-登录日志-平台信息-重点推荐.sql` → `lottery_09_整合版-手机端菜单-平台排序-登录检查扩展.sql` → `lottery_10-菜单敏感级别与系统管理分组.sql` → `lottery_11-登录会话有效期设置.sql` → `lottery_12-数据雷达-全量整合.sql` → `lottery_13-系统版升级整合.sql` → `lottery_14-预测决策-全量整合.sql` → `lottery_15-操作审计扩展.sql` → `lottery_16-自动采集与数据清洗-全量整合.sql` → `lottery_17-阈值设置与平台提取器.sql` → `lottery_18-重点关注平台标签.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_21-系统版阈值默认值-整合版.sql`（含原 20 建表 + 21 默认快照）。（新 12~21 都是整合版/增量版，按顺序执行即可；不要再执行归档目录里的旧 09 / 10 / 17，以及已并入 `lottery_08` 的原 11~15 文件。）执行前备份 `conf_menu / conf_user_menu / conf_user_menu_log / conf_user_system_menu / conf_user_session / conf_insight_rule / conf_insight_rule_sys / conf_number_map / platform_info`。
+- 已有库升级（按文件名实际顺序，2026-12-10 最新）：`lottery_08_菜单权限升级-登录日志-平台信息-重点推荐.sql` → `lottery_09_整合版-手机端菜单-平台排序-登录检查扩展.sql` → `lottery_10-菜单敏感级别与系统管理分组.sql` → `lottery_11-登录会话有效期设置.sql` → `lottery_12-数据雷达-全量整合.sql` → `lottery_13-系统版升级整合.sql` → `lottery_14-预测决策-全量整合.sql` → `lottery_15-操作审计扩展.sql` → `lottery_16-自动采集与数据清洗-全量整合.sql` → `lottery_17-阈值设置与平台提取器.sql` → `lottery_18-重点关注平台标签.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_21-系统版阈值默认值-整合版.sql`（含原 20 建表 + 21 默认快照）→ `lottery_26-权限细化-挑码工具与自动采集.sql`（22~25 已归档：自动采集索引 / 挑码菜单 / 挑码方案 / 系统自检）→ `lottery_27-预测数据录入-操作权限.sql`。（新 12~26 都是整合版/增量版，按顺序执行即可；不要再执行归档目录里的旧 09 / 10 / 17，以及已并入 `lottery_08` 的原 11~15 文件。）执行前备份 `conf_menu / conf_user_menu / conf_user_menu_log / conf_user_system_menu / conf_user_session / conf_insight_rule / conf_insight_rule_sys / conf_number_map / platform_info`。
 - 手机端权限与电脑端一致，直接由 `conf_user_menu` 授权控制；`lottery_09` 包含可选的 mobile_visible 统一、平台排序号更新、登录检查审计表和 5 个页内 Tab 权限。
 - `lottery_10` 增加 `conf_menu.menu_scope`、创建 `group.system`「系统管理」并把 `config.loginCheck` 移入；管理员默认看不到系统敏感菜单。
 - `lottery_11` 新建 `conf_system_setting` 并写入默认 `session_ttl_days=7`；登录检查右上角可调整，仅影响新登录。
@@ -567,7 +570,7 @@ curl -i -H "Origin: http://127.0.0.1:3000" \
 6. `conf_user_account.status=3` 时登录直接拒绝；解锁要同时改回 `status=1`。
 7. 登录日志旧数据可能有 `device_type=NULL`，页面显示“未知”，不要当成异常删除。
 8. `lottery_02` 分片文件在目录里可能叫 `lottery_02-插入数据01~05...`，README/手册可能仍写 `lottery_02-01~05`；执行前先 `ls` 看实际文件名。
-9. 历史 11~15 已并入 `lottery_08`（11=登录检查，12=平台信息，13=重点推荐页内 Tab 权限 + 预测查看改名，14=预测数据操作权限，15=拆分 Excel 导入/增删改权限），不要再执行原文件；归档目录里的旧 09 / 10 / 17 也不要执行。当前已有库升级顺序：`lottery_08_菜单权限升级-登录日志-平台信息-重点推荐.sql` → `lottery_09_整合版-手机端菜单-平台排序-登录检查扩展.sql` → `lottery_10-菜单敏感级别与系统管理分组.sql` → `lottery_11-登录会话有效期设置.sql` → `lottery_12-数据雷达-全量整合.sql` → `lottery_13-系统版升级整合.sql` → `lottery_14-预测决策-全量整合.sql` → `lottery_15-操作审计扩展.sql` → `lottery_16-自动采集与数据清洗-全量整合.sql` → `lottery_17-阈值设置与平台提取器.sql` → `lottery_18-重点关注平台标签.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_21-系统版阈值默认值-整合版.sql`（含原 20 建表 + 21 默认快照）；新增迁移从 22 开始。
+9. 历史 11~15 已并入 `lottery_08`（11=登录检查，12=平台信息，13=重点推荐页内 Tab 权限 + 预测查看改名，14=预测数据操作权限，15=拆分 Excel 导入/增删改权限），不要再执行原文件；归档目录里的旧 09 / 10 / 17 也不要执行。当前已有库升级顺序：`lottery_08_菜单权限升级-登录日志-平台信息-重点推荐.sql` → `lottery_09_整合版-手机端菜单-平台排序-登录检查扩展.sql` → `lottery_10-菜单敏感级别与系统管理分组.sql` → `lottery_11-登录会话有效期设置.sql` → `lottery_12-数据雷达-全量整合.sql` → `lottery_13-系统版升级整合.sql` → `lottery_14-预测决策-全量整合.sql` → `lottery_15-操作审计扩展.sql` → `lottery_16-自动采集与数据清洗-全量整合.sql` → `lottery_17-阈值设置与平台提取器.sql` → `lottery_18-重点关注平台标签.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_21-系统版阈值默认值-整合版.sql`（含原 20 建表 + 21 默认快照）→ `lottery_26-权限细化-挑码工具与自动采集.sql` → `lottery_27-预测数据录入-操作权限.sql`；新增迁移从 28 开始。
 10. `app/admin/draws` 页面还在，但菜单 `admin.draws` 已在 07 中删除，侧边栏不可见；开奖数据走 `/admin/sync`。
 11. 权限配置中“已手工保存过”的用户以 `conf_user_menu` 为准；`conf_user_menu_log` 的 `SAVE` 标记用于区分是否配置过。
 12. 平台改名会同步大量预测记录，必须事务 + 冲突检查 + 审计；不要用普通 UPDATE 裸改。

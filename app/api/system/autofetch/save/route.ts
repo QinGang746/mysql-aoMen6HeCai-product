@@ -2,7 +2,7 @@
 // body: { items: SaveItem[] }
 // 服务端逐条重新校验（生肖合法性 + 该栏目已启用），绝不信任前端内容
 import { NextRequest, NextResponse } from 'next/server';
-import { requireApiAuthAll } from '@/lib/auth/guard';
+import { requireApiAuth } from '@/lib/auth/guard';
 import { saveReviewed } from '@/lib/fetch/task';
 import type { SaveItem, SaveItemResult } from '@/lib/fetch/ingest';
 import { writeActionLog } from '@/lib/auth/actionLog';
@@ -13,7 +13,7 @@ export const maxDuration = 120;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.autofetch.execute']);
+  const auth = await requireApiAuth(['system.autofetch.monitor.run', 'system.autofetch.run']);
   if (!auth.ok) return auth.res;
   const b = await req.json().catch(() => null);
   if (!b || !Array.isArray(b.items) || !b.items.length) {

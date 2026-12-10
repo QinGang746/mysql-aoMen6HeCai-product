@@ -3,7 +3,7 @@
 // PUT  只管 api_* 字段；平台基础/链接/展示字段的保存走 /api/config/platforms/[id]（复用其名称联动逻辑）
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { requireApiAuthAll } from '@/lib/auth/guard';
+import { requireApiAuth, requireApiAuthAll } from '@/lib/auth/guard';
 import { patchApiConfig } from '@/lib/fetch/sources';
 
 export const runtime = 'nodejs';
@@ -25,7 +25,9 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
 }
 
 export async function PUT(req: NextRequest, { params }: Ctx) {
-  const auth = await requireApiAuthAll(['system.autofetch.sources', 'system.autofetch.config']);
+  const tabAuth = await requireApiAuthAll(['system.autofetch.sources']);
+  if (!tabAuth.ok) return tabAuth.res;
+  const auth = await requireApiAuth(['system.autofetch.sources.edit', 'system.autofetch.sources.api']);
   if (!auth.ok) return auth.res;
   const { id } = await params;
   const pid = Number(id);

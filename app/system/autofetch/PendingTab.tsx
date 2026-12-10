@@ -4,7 +4,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Tooltip, Typography } from '@mui/material';
 import { useApi } from '@/components/useApi';
-import { useAuth } from '@/components/AuthProvider';
 import PlatformTypeTabs, { FOCUS_TAB } from '@/components/PlatformTypeTabs';
 import { HEAD_COLORS, PLATFORM_TYPE_TABS } from '@/lib/platform';
 
@@ -136,9 +135,7 @@ function PendingGrid({ data, pinned }: { data: PendingData; pinned: boolean }) {
   );
 }
 
-export default function PendingTab() {
-  const { permissions } = useAuth();
-  const canRun = permissions.includes('system.autofetch.execute');
+export default function PendingTab({ canOperate }: { canOperate: boolean }) {
   const [groupTab, setGroupTab] = useState(FOCUS_TAB);
   const [pinned, setPinned] = useState(true);
   const [nonce, setNonce] = useState(0);
@@ -211,7 +208,7 @@ export default function PendingTab() {
         <Chip size="small" variant="outlined" label={`历史已转正：${data?.flushedTotal ?? 0} 条`} />
         {readyCount > 0 && <Chip size="small" color="success" label={`已有开奖可落库：${readyCount} 期`} />}
         <Box sx={{ flex: 1 }} />
-        {canRun && (
+        {canOperate && (
           <>
             <Button size="small" variant="outlined" disabled={flushing} onClick={() => doFlush(false)} sx={{ textTransform: 'none', fontSize: 12.5 }}>
               {flushing ? '结算中…' : '结算落库'}

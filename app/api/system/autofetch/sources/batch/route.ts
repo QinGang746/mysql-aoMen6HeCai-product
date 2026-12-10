@@ -10,11 +10,14 @@ export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.autofetch.config']);
-  if (!auth.ok) return auth.res;
   const b = await req.json().catch(() => ({}));
-  const ids = Array.isArray(b.ids) ? b.ids.map(Number).filter((n: number) => Number.isInteger(n) && n > 0) : [];
   const enabled = !!b.enabled;
+  const auth = await requireApiAuthAll([
+    'system.autofetch.sources',
+    enabled ? 'system.autofetch.sources.batchOn' : 'system.autofetch.sources.batchOff',
+  ]);
+  if (!auth.ok) return auth.res;
+  const ids = Array.isArray(b.ids) ? b.ids.map(Number).filter((n: number) => Number.isInteger(n) && n > 0) : [];
   if (!ids.length) return NextResponse.json({ error: '缺少栏目 ids' }, { status: 400, headers: NO_STORE });
   if (ids.length > 1000) return NextResponse.json({ error: '单次最多 1000 个栏目' }, { status: 400, headers: NO_STORE });
 

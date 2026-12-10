@@ -14,7 +14,7 @@ export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuthAll(['admin.predictions', 'admin.predictions.edit']);
+  const auth = await requireApiAuthAll(['admin.predictions', 'admin.predictions.fillDefault']);
   if (!auth.ok) return auth.res;
 
   const b = await req.json().catch(() => ({}));

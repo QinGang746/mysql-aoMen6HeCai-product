@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function GET(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.autofetch.monitor']);
+  const auth = await requireApiAuthAll(['system.autofetch.pending']);
   if (!auth.ok) return auth.res;
 
   // 未落库的挂起记录（按 sheet 分组时统计各 sheet 数量）；名称/分类以 platform_info 当前值为准

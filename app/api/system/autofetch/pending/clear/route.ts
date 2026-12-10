@@ -16,7 +16,7 @@ const localToday = () => {
 };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.autofetch.execute']);
+  const auth = await requireApiAuthAll(['system.autofetch.pending', 'system.autofetch.pending.operate']);
   if (!auth.ok) return auth.res;
   const b = await req.json().catch(() => ({}));
   const sheet = typeof b?.sheet === 'string' ? b.sheet.trim() : '';

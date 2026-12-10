@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function GET() {
-  const auth = await requireApiAuthAll(['system.autofetch.monitor']);
+  const auth = await requireApiAuthAll(['system.autofetch.run']);
   if (!auth.ok) return auth.res;
   const data = await dayNavData(SHEET_ORDER, { usePlatformSheet: true, allSheets: true });
   return NextResponse.json(data, { headers: NO_STORE });

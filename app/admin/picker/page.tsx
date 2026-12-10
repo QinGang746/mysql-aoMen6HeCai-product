@@ -10,9 +10,12 @@ import RestartAlt from '@mui/icons-material/RestartAlt';
 import ContentCopy from '@mui/icons-material/ContentCopy';
 import BookmarkAddOutlined from '@mui/icons-material/BookmarkAddOutlined';
 import Delete from '@mui/icons-material/Delete';
+import CompareArrows from '@mui/icons-material/CompareArrows';
 import { useApi } from '@/components/useApi';
+import { useAuth } from '@/components/AuthProvider';
 import TablePager from '@/components/TablePager';
-import { PLATFORM_TABS_SX } from '@/components/PlatformTypeTabs';
+import { BLOCK_TABS_SX } from '@/components/PlatformTypeTabs';
+import SchemeCompareDialog from './SchemeCompareDialog';
 import { SOFT_HEX } from '@/lib/util';
 import { lunarYearOf } from '@/lib/lotteryMap';
 import { localToday } from '@/lib/dates';
@@ -40,6 +43,11 @@ const PARITIES = ['单', '双'];
 const WUXING = ['金', '木', '水', '火', '土'];
 const HEADS = [0, 1, 2, 3, 4];
 const TAILS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+// 合并号码区固定高度：用 49 个占位号码撑出「满码」高度，避免勾选变化时下方列表跳动
+const GHOST_NUMS = Array.from({ length: 49 }, (_, i) => i + 1);
+// 覆盖区固定高度：波色单色最多 17 码（红），五行单个最多 12 码；用占位撑满
+const COV_COLOR_GHOST = 17;
+const COV_WUXING_GHOST = 12;
 
 const BALL_COLOR: Record<string, { bg: string; fg: string }> = SOFT_HEX;
 
@@ -67,6 +75,8 @@ function Ball({ n }: { n: PickNumber }) {
 }
 
 export default function PickerPage() {
+  const { permissions } = useAuth();
+  const canSchemes = permissions.includes('admin.picker.schemes');
   // 默认选中今天所属的农历年（春节前会落到上一农历年）
   const [qYear, setQYear] = useState(() => lunarYearOf(localToday()));
   const { data, loading, error } = useApi<Data>(`/api/admin/picker${qYear ? `?year=${qYear}` : ''}`);
@@ -75,7 +85,7 @@ export default function PickerPage() {
   const [comboC, setComboC] = useState<string[]>([]);
   const [snack, setSnack] = useState('');
   const [schemeTick, setSchemeTick] = useState(0);
-  const { data: schemeData } = useApi<{ schemes: Scheme[] }>(`/api/admin/picker/schemes?r=${schemeTick}`);
+  const { data: schemeData } = useApi<{ schemes: Scheme[] }>(canSchemes ? `/api/admin/picker/schemes?r=${schemeTick}` : null);
   const [schemeName, setSchemeName] = useState('');
   const [savingScheme, setSavingScheme] = useState(false);
   const [selSchemes, setSelSchemes] = useState<number[]>([]);
@@ -87,8 +97,18 @@ export default function PickerPage() {
   const [schemePage, setSchemePage] = useState(0);
   const [schemePageSize, setSchemePageSize] = useState(10);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
 
   const schemes = schemeData?.schemes ?? [];
+  // 页内 Tab 权限：没有权限的 Tab 不显示；当前 Tab 不在允许列表时自动落到第一个可用 Tab
+  const TABS = [
+    { key: 'pick' as const, label: '挑码工具', perm: 'admin.picker.pick' },
+    { key: 'schemes' as const, label: `收藏方案（${schemes.length}）`, perm: 'admin.picker.schemes' },
+    { key: 'organize' as const, label: '号码整理', perm: 'admin.picker.organize' },
+  ];
+  const allowedTabs = TABS.filter((t) => permissions.includes(t.perm));
+  const activeTab = allowedTabs.some((t) => t.key === tab) ? tab : (allowedTabs[0]?.key ?? 'pick');
+  const canCompare = permissions.includes('admin.picker.compare');
   const pickedSchemes = useMemo(() => schemes.filter((s) => selSchemes.includes(s.id)), [schemes, selSchemes]);
   const mergeOf = (numsOf: (s: Scheme) => number[]) => {
     if (!pickedSchemes.length) return [] as number[];
@@ -210,7 +230,7 @@ export default function PickerPage() {
   const orgCoverage = useMemo(() => coverageOf(rows, org?.unique ?? []), [rows, org]);
   // 右侧覆盖区优先用精准号码；精准为空时自动改用备选号码
   const coverageNumbers = mergedPrecise.length ? mergedPrecise : mergedAny;
-  const coverageLabel = mergedPrecise.length ? '精准号码' : '备选号码';
+  const coverageLabel = mergedPrecise.length || !mergedAny.length ? '精准号码' : '备选号码';
   const schemeCoverage = useMemo(() => coverageOf(rows, coverageNumbers), [rows, coverageNumbers]);
   const orgNumChip = (label: string) => {
     const r = pickByNumber.get(Number(label));
@@ -286,7 +306,7 @@ export default function PickerPage() {
           sx={{ height: 30, fontSize: 12.5, minWidth: 150 }}>
           {data.years.map((y) => <MenuItem key={y} value={y} sx={{ fontSize: 12.5 }}>{y}（{data.yearZodiac[y]}年）</MenuItem>)}
         </Select>
-        {tab === 'pick' && (
+        {activeTab === 'pick' && canSchemes && (
           <>
             <TextField size="small" placeholder="方案名称（如：红波九肖）" value={schemeName}
               onChange={(e) => setSchemeName(e.target.value.slice(0, 60))}
@@ -299,13 +319,15 @@ export default function PickerPage() {
         <Button size="small" startIcon={<RestartAlt />} disabled={!condCount} onClick={reset} sx={{ textTransform: 'none' }}>重置</Button>
       </div>
 
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={PLATFORM_TABS_SX}>
-        <Tab value="pick" label="挑码工具" />
-        <Tab value="schemes" label={`收藏方案（${schemes.length}）`} />
-        <Tab value="organize" label="号码整理" />
-      </Tabs>
+      {allowedTabs.length ? (
+        <Tabs value={activeTab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={BLOCK_TABS_SX}>
+          {allowedTabs.map((t) => <Tab key={t.key} value={t.key} label={t.label} />)}
+        </Tabs>
+      ) : (
+        <Alert severity="warning" sx={ALERT_SX}>没有「挑码工具」的任何页内权限，请联系超管在「权限配置 → 挑码工具」中开通。</Alert>
+      )}
 
-      {tab === 'pick' && (<>
+      {activeTab === 'pick' && (<>
       {/* 条件区：计算器按键式（视觉上排在结果区下方，见 .picker-page 的 flex order） */}
       <section className="ins-card pick-cond">
         <div className="ins-card-head">
@@ -423,7 +445,7 @@ export default function PickerPage() {
       </>)}
 
       {/* 收藏方案：上区块 = 勾选方案的合并结果；下区块 = 已保存方案（新→旧） */}
-      {tab === 'schemes' && (<>
+      {activeTab === 'schemes' && (<>
       <section className="ins-card pick-schemes-top">
         <div className="ins-card-head">
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0, flexWrap: 'wrap' }}>
@@ -437,12 +459,14 @@ export default function PickerPage() {
               <button className={`pill${mergeMode === 'intersect' ? ' active' : ''}`} title="只保留所有方案里都有的号码" onClick={() => setMergeMode('intersect')}>只保留共同号码</button>
             </div>
             <span style={{ fontSize: 12, color: '#2f3a4a' }}>已选 <span>{pickedSchemes.length}</span> 个方案</span>
+            {canCompare && (
+              <Button size="small" variant="outlined" startIcon={<CompareArrows />} disabled={pickedSchemes.length < 2}
+                title={pickedSchemes.length < 2 ? '勾选 2 个及以上方案后可比较' : '比较所选方案的重叠与独有号码'}
+                onClick={() => setCompareOpen(true)} sx={{ textTransform: 'none' }}>比较方案</Button>
+            )}
           </div>
         </div>
-        {pickedSchemes.length === 0 ? (
-          <Alert severity="info" sx={ALERT_SX}>还没有勾选方案：在下方列表勾选 1 个或多个方案，这里会展示合并号码与覆盖分析。</Alert>
-        ) : (
-          <div className="pick-schemes-overview">
+        <div className="pick-schemes-overview">
             <div className="pick-schemes-left">
               <div className="pick-merge-box">
                 <div className="pick-merge-head">
@@ -451,13 +475,16 @@ export default function PickerPage() {
                   <button type="button" className="pick-copy-mini" disabled={!mergedPrecise.length}
                     onClick={() => copyMerged(mergedPrecise, '合并精准号码')}>复制</button>
                 </div>
-                {mergedPrecise.length === 0 ? (
-                  <div className="pick-org-empty">当前合并方式下无号码，可改用「合并所有号码」</div>
-                ) : (
-                  <div className="pick-org-nums pick-scheme-nums-box">
-                    {mergedPrecise.map((n) => orgNumChip(String(n).padStart(2, '0')))}
+                <div className="pick-org-nums pick-scheme-nums-box">
+                  <div className="pick-scheme-ghost" aria-hidden="true">
+                    {GHOST_NUMS.map((n) => <span key={n}>{String(n).padStart(2, '0')}</span>)}
                   </div>
-                )}
+                  <div className="pick-scheme-real">
+                    {mergedPrecise.length
+                      ? mergedPrecise.map((n) => orgNumChip(String(n).padStart(2, '0')))
+                      : <div className="pick-org-empty">当前合并方式下无号码，可改用「合并所有号码」</div>}
+                  </div>
+                </div>
               </div>
               <div className="pick-merge-box">
                 <div className="pick-merge-head">
@@ -466,13 +493,16 @@ export default function PickerPage() {
                   <button type="button" className="pick-copy-mini" disabled={!mergedAny.length}
                     onClick={() => copyMerged(mergedAny, '合并备选号码')}>复制</button>
                 </div>
-                {mergedAny.length === 0 ? (
-                  <div className="pick-org-empty">当前合并方式下无备选号码，可改用「合并所有号码」</div>
-                ) : (
-                  <div className="pick-org-nums pick-scheme-nums-box">
-                    {mergedAny.map((n) => orgNumChip(String(n).padStart(2, '0')))}
+                <div className="pick-org-nums pick-scheme-nums-box">
+                  <div className="pick-scheme-ghost" aria-hidden="true">
+                    {GHOST_NUMS.map((n) => <span key={n}>{String(n).padStart(2, '0')}</span>)}
                   </div>
-                )}
+                  <div className="pick-scheme-real">
+                    {mergedAny.length
+                      ? mergedAny.map((n) => orgNumChip(String(n).padStart(2, '0')))
+                      : <div className="pick-org-empty">当前合并方式下无备选号码，可改用「合并所有号码」</div>}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -499,8 +529,13 @@ export default function PickerPage() {
                     <span className="pick-cov-name">
                       <i style={{ background: SOFT_HEX[c.value]?.bg ?? '#dfe3e8' }} />{c.value}波<small>（{c.count} 码）</small>
                     </span>
-                    <span className="pick-org-nums pick-cov-nums">
-                      {c.numbers.length ? c.numbers.map(orgNumChip) : <span className="pick-cov-none">—</span>}
+                    <span className="pick-org-nums pick-cov-nums pick-cov-fixed">
+                      <span className="pick-cov-ghost" aria-hidden="true">
+                        {Array.from({ length: COV_COLOR_GHOST }, (_, i) => <span key={i}>00</span>)}
+                      </span>
+                      <span className="pick-cov-real">
+                        {c.numbers.length ? c.numbers.map(orgNumChip) : <span className="pick-cov-none">—</span>}
+                      </span>
                     </span>
                   </div>
                 ))}
@@ -512,15 +547,19 @@ export default function PickerPage() {
                     <span className="pick-cov-name">
                       <i style={{ background: '#cfd8e3' }} />{w.value}<small>（{w.count} 码）</small>
                     </span>
-                    <span className="pick-org-nums pick-cov-nums">
-                      {w.numbers.length ? w.numbers.map(orgNumChip) : <span className="pick-cov-none">—</span>}
+                    <span className="pick-org-nums pick-cov-nums pick-cov-fixed">
+                      <span className="pick-cov-ghost" aria-hidden="true">
+                        {Array.from({ length: COV_WUXING_GHOST }, (_, i) => <span key={i}>00</span>)}
+                      </span>
+                      <span className="pick-cov-real">
+                        {w.numbers.length ? w.numbers.map(orgNumChip) : <span className="pick-cov-none">—</span>}
+                      </span>
                     </span>
                   </div>
                 ))}
               </div>
             </div>
           </div>
-        )}
       </section>
 
       <section className="ins-card pick-schemes-bottom">
@@ -608,7 +647,7 @@ export default function PickerPage() {
 
 
       {/* 号码整理：粘贴多个方案的号码，去重、排序，并统计生肖/波色/五行覆盖 */}
-      {tab === 'organize' && (<>
+      {activeTab === 'organize' && (<>
       <div className="pick-org-top">
       <section className="ins-card pick-org-input">
         <div className="ins-card-head">
@@ -714,6 +753,11 @@ export default function PickerPage() {
       </section>
       </>)}
 
+      {canCompare && (
+        <SchemeCompareDialog open={compareOpen} onClose={() => setCompareOpen(false)}
+          onRemove={(id) => setSelSchemes((x) => x.filter((v) => v !== id))}
+          schemes={pickedSchemes} rows={rows} />
+      )}
       <Snackbar open={!!snack} autoHideDuration={2500} onClose={() => setSnack('')} message={snack} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} />
     </div>
   );

@@ -13,7 +13,7 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.autofetch.config']);
+  const auth = await requireApiAuthAll(['system.autofetch.monitor', 'system.autofetch.monitor.schedule']);
   if (!auth.ok) return auth.res;
   const b = await req.json().catch(() => ({}));
   const patch: { enabled?: boolean; times?: string; strategy?: string } = {};

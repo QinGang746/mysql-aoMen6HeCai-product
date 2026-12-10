@@ -25,7 +25,7 @@ async function post(url: string, body?: unknown) {
   return { ok: r.ok, status: r.status, d: await r.json().catch(() => ({})) };
 }
 
-export default function MonitorTab({ canConfig, canRun }: { canConfig: boolean; canRun: boolean }) {
+export default function MonitorTab({ canSchedule, canRun }: { canSchedule: boolean; canRun: boolean }) {
   const { permissions } = useAuth();
   const [nonce, setNonce] = useState(0);
   const { data, loading, error } = useApi<Monitor>(`/api/system/autofetch/monitor?r=${nonce}`);
@@ -215,22 +215,22 @@ export default function MonitorTab({ canConfig, canRun }: { canConfig: boolean; 
       <section className="ins-card af-sched">
         <div className="ins-card-head">
           <h2>定时调度</h2>
-          {canConfig && (times !== null || strategy !== null) && (
+          {canSchedule && (times !== null || strategy !== null) && (
             <button className="ins-toggle on" style={{ marginLeft: 'auto' }} disabled={saving} onClick={() => saveSched({ times: timesVal, strategy: strategyVal })}>{saving ? '保存中…' : '保存设置'}</button>
           )}
         </div>
         <div className="sys-calc-bar">
           <label className="sys-calc-item">
-            <Switch size="small" checked={!!s?.enabled} disabled={!canConfig || saving}
+            <Switch size="small" checked={!!s?.enabled} disabled={!canSchedule || saving}
               onChange={(e) => saveSched({ enabled: e.target.checked })} />
             <span>启用定时采集</span>
           </label>
           <label className="sys-calc-item"><span>采集时间点</span>
-            <input className="ins-select" style={{ width: 180, height: 30 }} value={timesVal} disabled={!canConfig}
+            <input className="ins-select" style={{ width: 180, height: 30 }} value={timesVal} disabled={!canSchedule}
               onChange={(e) => setTimes(e.target.value)} placeholder="22:40,12:30" />
           </label>
           <label className="sys-calc-item"><span>入库策略</span>
-            <select className="ins-select" value={strategyVal} disabled={!canConfig} onChange={(e) => setStrategy(e.target.value)}>
+            <select className="ins-select" value={strategyVal} disabled={!canSchedule} onChange={(e) => setStrategy(e.target.value)}>
               <option value="auto">自动保存新增/更新</option>
               <option value="review">仅拉取（人工确认）</option>
             </select>

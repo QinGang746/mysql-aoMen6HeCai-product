@@ -1,0 +1,135 @@
+[
+  {
+    "id": 49,
+    "user_id": 2,
+    "menu_code": "admin.predictions",
+    "created_at": "2026-11-13T03:42:40.000Z",
+    "created_by": null
+  },
+  {
+    "id": 50,
+    "user_id": 1,
+    "menu_code": "admin.predictions",
+    "created_at": "2026-11-13T03:42:40.000Z",
+    "created_by": null
+  },
+  {
+    "id": 138,
+    "user_id": 6,
+    "menu_code": "admin.predictions",
+    "created_at": "2026-11-13T05:25:15.000Z",
+    "created_by": null
+  },
+  {
+    "id": 232,
+    "user_id": 3,
+    "menu_code": "admin.predictions",
+    "created_at": "2026-11-13T06:20:08.000Z",
+    "created_by": 2
+  },
+  {
+    "id": 301,
+    "user_id": 4,
+    "menu_code": "admin.predictions",
+    "created_at": "2026-11-16T12:20:52.000Z",
+    "created_by": 2
+  },
+  {
+    "id": 259,
+    "user_id": 2,
+    "menu_code": "admin.predictions.edit",
+    "created_at": "2026-11-16T10:09:51.000Z",
+    "created_by": null
+  },
+  {
+    "id": 260,
+    "user_id": 1,
+    "menu_code": "admin.predictions.edit",
+    "created_at": "2026-11-16T10:09:51.000Z",
+    "created_by": null
+  },
+  {
+    "id": 261,
+    "user_id": 6,
+    "menu_code": "admin.predictions.edit",
+    "created_at": "2026-11-16T10:09:51.000Z",
+    "created_by": null
+  },
+  {
+    "id": 262,
+    "user_id": 3,
+    "menu_code": "admin.predictions.edit",
+    "created_at": "2026-11-16T10:09:51.000Z",
+    "created_by": null
+  },
+  {
+    "id": 382,
+    "user_id": 2,
+    "menu_code": "admin.predictions.export",
+    "created_at": "2026-11-19T06:52:16.000Z",
+    "created_by": null
+  },
+  {
+    "id": 383,
+    "user_id": 1,
+    "menu_code": "admin.predictions.export",
+    "created_at": "2026-11-19T06:52:16.000Z",
+    "created_by": null
+  },
+  {
+    "id": 384,
+    "user_id": 6,
+    "menu_code": "admin.predictions.export",
+    "created_at": "2026-11-19T06:52:16.000Z",
+    "created_by": null
+  },
+  {
+    "id": 385,
+    "user_id": 3,
+    "menu_code": "admin.predictions.export",
+    "created_at": "2026-11-19T06:52:16.000Z",
+    "created_by": null
+  },
+  {
+    "id": 386,
+    "user_id": 4,
+    "menu_code": "admin.predictions.export",
+    "created_at": "2026-11-19T06:52:16.000Z",
+    "created_by": null
+  },
+  {
+    "id": 273,
+    "user_id": 2,
+    "menu_code": "admin.predictions.import",
+    "created_at": "2026-11-16T10:29:10.000Z",
+    "created_by": null
+  },
+  {
+    "id": 274,
+    "user_id": 1,
+    "menu_code": "admin.predictions.import",
+    "created_at": "2026-11-16T10:29:10.000Z",
+    "created_by": null
+  },
+  {
+    "id": 275,
+    "user_id": 6,
+    "menu_code": "admin.predictions.import",
+    "created_at": "2026-11-16T10:29:10.000Z",
+    "created_by": null
+  },
+  {
+    "id": 276,
+    "user_id": 3,
+    "menu_code": "admin.predictions.import",
+    "created_at": "2026-11-16T10:29:10.000Z",
+    "created_by": null
+  },
+  {
+    "id": 302,
+    "user_id": 4,
+    "menu_code": "admin.predictions.import",
+    "created_at": "2026-11-16T12:21:04.000Z",
+    "created_by": 2
+  }
+]

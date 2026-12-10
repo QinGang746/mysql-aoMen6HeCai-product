@@ -1,13 +1,13 @@
 // 挑码工具 · 方案收藏：批量删除当前用户自己的方案。
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
-import { requireApiAuth } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 
 export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuth(['admin.picker']);
+  const auth = await requireApiAuthAll(['admin.picker', 'admin.picker.schemes']);
   if (!auth.ok) return auth.res;
 
   const b = await req.json().catch(() => ({}));

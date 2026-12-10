@@ -2,7 +2,7 @@
 // 前端逐栏目调用 /fetch（log:false）后，汇总调用本接口；失败栏目也会生成 failed/partial 任务。
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
-import { requireApiAuthAll } from '@/lib/auth/guard';
+import { requireApiAuth } from '@/lib/auth/guard';
 import { writeActionLog } from '@/lib/auth/actionLog';
 import { clientIp } from '@/lib/auth/session';
 
@@ -21,7 +21,7 @@ function taskNoOf() {
 type LogRow = { platformId: number; platformName: string; channelName: string; parsed: number; error: string };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.autofetch.execute']);
+  const auth = await requireApiAuth(['system.autofetch.monitor.run', 'system.autofetch.run']);
   if (!auth.ok) return auth.res;
   const b = await req.json().catch(() => ({}));
 

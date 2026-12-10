@@ -123,12 +123,13 @@ export default function AutoFetchPage() {
   const TABS = [
     { key: 'monitor', label: '采集监控', perm: 'system.autofetch.monitor' },
     { key: 'sources', label: '数据源', perm: 'system.autofetch.sources' },
-    { key: 'run', label: '手动采集', perm: 'system.autofetch.execute' },
-    { key: 'pending', label: '挂起区', perm: 'system.autofetch.monitor' },
+    { key: 'run', label: '手动采集', perm: 'system.autofetch.run' },
+    { key: 'pending', label: '挂起区', perm: 'system.autofetch.pending' },
     { key: 'logs', label: '任务日志', perm: 'system.autofetch.logs' },
   ] as const;
   const allowed = TABS.filter((t) => permissions.includes(t.perm));
   const [tab, setTab] = useState<string>(allowed[0]?.key ?? 'sources');
+  const activeTab = allowed.some((t) => t.key === tab) ? tab : (allowed[0]?.key ?? 'sources');
   if (!allowed.length) {
     return <Alert severity="warning">没有「自动采集」的任何页面权限，请联系超管在「权限配置 → 系统授权」中开通。</Alert>;
   }
@@ -141,7 +142,7 @@ export default function AutoFetchPage() {
         </div>
       </div>
       <div className="ins-tabs">
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto"
+        <Tabs value={activeTab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto"
           sx={{
             minHeight: 32, '& .MuiTabs-indicator': { height: 3, bgcolor: '#4f7fc0' },
             '& .MuiTab-root': { minHeight: 32, minWidth: 0, py: 0, px: 2, fontSize: 13, fontWeight: 400, color: '#5f6b7a', bgcolor: '#f3f5f8', borderRadius: '7px 7px 0 0', mr: 0.5, textTransform: 'none' },
@@ -151,18 +152,27 @@ export default function AutoFetchPage() {
         </Tabs>
       </div>
       <div className="ins-main">
-        {tab === 'monitor' && <MonitorTab canConfig={permissions.includes('system.autofetch.config')} canRun={permissions.includes('system.autofetch.execute')} />}
-        {tab === 'sources' && <SourcesTab canConfig={permissions.includes('system.autofetch.config')} canTest={permissions.includes('system.autofetch.execute')} />}
-        {tab === 'run' && <RunTab canRun={permissions.includes('system.autofetch.execute')} />}
-        {tab === 'pending' && <PendingTab />}
-        {tab === 'logs' && <LogsTab canCleanup={permissions.includes('system.autofetch.config')} />}
+        {activeTab === 'monitor' && <MonitorTab canSchedule={permissions.includes('system.autofetch.monitor.schedule')} canRun={permissions.includes('system.autofetch.monitor.run')} />}
+        {activeTab === 'sources' && <SourcesTab perms={permissions} canPlatformEdit={permissions.includes('config.platforms')} />}
+        {activeTab === 'run' && <RunTab canRun />}
+        {activeTab === 'pending' && <PendingTab canOperate={permissions.includes('system.autofetch.pending.operate')} />}
+        {activeTab === 'logs' && <LogsTab canCleanup={permissions.includes('system.autofetch.logs.cleanup')} />}
       </div>
     </div>
   );
 }
 
 /* ============================== Tab1 数据源（来自平台信息） ============================== */
-function SourcesTab({ canConfig, canTest }: { canConfig: boolean; canTest: boolean }) {
+function SourcesTab({ perms, canPlatformEdit }: { perms: string[]; canPlatformEdit: boolean }) {
+  const hasPerm = (code: string) => perms.includes(code);
+  const canApi = hasPerm('system.autofetch.sources.api');
+  const canEdit = hasPerm('system.autofetch.sources.edit');
+  const canBatchOn = hasPerm('system.autofetch.sources.batchOn');
+  const canBatchOff = hasPerm('system.autofetch.sources.batchOff');
+  const canTag = hasPerm('system.autofetch.sources.tag');
+  const canTest = hasPerm('system.autofetch.sources.test');
+  const canTestBatch = hasPerm('system.autofetch.sources.testBatch');
+  const canSelect = canBatchOn || canBatchOff;
   const [nonce, setNonce] = useState(0);
   const { data, loading, error } = useApi<{ channels: Channel[] }>(`/api/system/autofetch/sources?r=${nonce}`);
   const [plat, setPlat] = useState<string[]>([]);
@@ -315,27 +325,29 @@ function SourcesTab({ canConfig, canTest }: { canConfig: boolean; canTest: boole
         </h2>
         <span className="ins-muted">已选 {selectedIds.length} · 开启 {channels.filter((c) => c.apiEnabled).length} · 支持 {channels.filter((c) => c.urlKind !== 'none' && c.typeSupported).length}/{channels.length}</span>
         <div className="ins-toolbar">
-          {canConfig && (
-            <>
-              <Tooltip title="对勾选的栏目批量开启接口获取；表头复选框可全选当前筛选结果（含分页）">
-                <span>
-                  <button className="ins-toggle" disabled={batching || !selectedIds.length} onClick={() => batchToggle(true)}
-                    style={{ background: '#e8f6ec', borderColor: '#7fd0a0', color: '#1e8e4e', fontWeight: 600 }}>{batching ? '处理中…' : `批量开启${selectedIds.length ? `（${selectedIds.length}）` : ''}`}</button>
-                </span>
-              </Tooltip>
-              <Tooltip title="对勾选的栏目批量停用接口获取；表头复选框可全选当前筛选结果（含分页）">
-                <span>
-                  <button className="ins-toggle" disabled={batching || !selectedIds.length} onClick={() => batchToggle(false)}
-                    style={{ background: '#fdecea', borderColor: '#f0a9a2', color: '#b23a3a' }}>批量停用{selectedIds.length ? `（${selectedIds.length}）` : ''}</button>
-                </span>
-              </Tooltip>
-              <Tooltip title="全量打标：不受当前筛选影响，处理数据源全部栏目（可自动获取 / 自动获取失败 / 地址待适配 / 连接失败 / 不支持采集）">
-                <button className="ins-toggle" disabled={tagging} onClick={doTag}
-                  style={{ background: '#f1ecf9', borderColor: '#c9b6e8', color: '#6a1b9a' }}>{tagging ? '打标中…' : '全量打标'}</button>
-              </Tooltip>
-            </>
+          {canBatchOn && (
+            <Tooltip title="对勾选的栏目批量开启接口获取；表头复选框可全选当前筛选结果（含分页）">
+              <span>
+                <button className="ins-toggle" disabled={batching || !selectedIds.length} onClick={() => batchToggle(true)}
+                  style={{ background: '#e8f6ec', borderColor: '#7fd0a0', color: '#1e8e4e', fontWeight: 600 }}>{batching ? '处理中…' : `批量开启${selectedIds.length ? `（${selectedIds.length}）` : ''}`}</button>
+              </span>
+            </Tooltip>
           )}
-          {canTest && (
+          {canBatchOff && (
+            <Tooltip title="对勾选的栏目批量停用接口获取；表头复选框可全选当前筛选结果（含分页）">
+              <span>
+                <button className="ins-toggle" disabled={batching || !selectedIds.length} onClick={() => batchToggle(false)}
+                  style={{ background: '#fdecea', borderColor: '#f0a9a2', color: '#b23a3a' }}>批量停用{selectedIds.length ? `（${selectedIds.length}）` : ''}</button>
+              </span>
+            </Tooltip>
+          )}
+          {canTag && (
+            <Tooltip title="全量打标：不受当前筛选影响，处理数据源全部栏目（可自动获取 / 自动获取失败 / 地址待适配 / 连接失败 / 不支持采集）">
+              <button className="ins-toggle" disabled={tagging} onClick={doTag}
+                style={{ background: '#f1ecf9', borderColor: '#c9b6e8', color: '#6a1b9a' }}>{tagging ? '打标中…' : '全量打标'}</button>
+            </Tooltip>
+          )}
+          {canTestBatch && (
             <Tooltip title="按当前筛选条件，对筛选后的全部栏目逐个试采（只拉取解析最新 1 期，不写库）">
               <span>
                 <button className="ins-toggle" disabled={batchTesting || !shown.length} onClick={doTestPage}
@@ -400,7 +412,7 @@ function SourcesTab({ canConfig, canTest }: { canConfig: boolean; canTest: boole
           <Table stickyHeader size="small" sx={{ minWidth: 1050 }}>
             <TableHead>
               <TableRow>
-                {canConfig && (
+                {canSelect && (
                   <TableCell padding="checkbox" sx={{ bgcolor: '#f8f9fb' }}>
                     <Tooltip title="全选当前筛选结果中平台启用的栏目（含分页）">
                       <span>
@@ -421,7 +433,7 @@ function SourcesTab({ canConfig, canTest }: { canConfig: boolean; canTest: boole
               {pagedShown.map((c) => {
                 return (
                   <TableRow key={c.id} hover>
-                    {canConfig && (
+                    {canSelect && (
                       <TableCell padding="checkbox">
                         <Tooltip title={c.platStatus === 1 ? '勾选后可批量开启/停用' : '平台已停用，无法操作接口获取'}>
                           <span>
@@ -435,7 +447,7 @@ function SourcesTab({ canConfig, canTest }: { canConfig: boolean; canTest: boole
                     <TableCell padding="checkbox">
                       <Tooltip title={`${c.apiMethod === 'topic_html' ? 'topic 页采集' : c.apiMethod === 'forum_api' ? '论坛接口采集' : '网址格式待适配'}${c.apiEnabled ? '，点击关闭' : '，点击开启'}`}>
                         <span>
-                          <Switch size="small" checked={c.apiEnabled} disabled={!canConfig || c.platStatus !== 1}
+                          <Switch size="small" checked={c.apiEnabled} disabled={!canApi || c.platStatus !== 1}
                             onChange={(e) => toggle(c, e.target.checked)} />
                         </span>
                       </Tooltip>
@@ -490,7 +502,7 @@ function SourcesTab({ canConfig, canTest }: { canConfig: boolean; canTest: boole
                           <Button size="small" sx={{ fontSize: 11.5, p: '2px 8px', minWidth: 0, textTransform: 'none' }} onClick={() => doTest(c)}>试采</Button>
                         </Tooltip>
                       )}
-                      {canConfig && (
+                      {canEdit && (
                         <Tooltip title="编辑（基础信息 / 链接信息 / 展示信息 / 采集配置）">
                           <IconButton size="small" onClick={() => setEdit(c)}><Edit fontSize="small" /></IconButton>
                         </Tooltip>
@@ -510,7 +522,7 @@ function SourcesTab({ canConfig, canTest }: { canConfig: boolean; canTest: boole
       <EditPlatformDialog
         channelId={edit?.id ?? null}
         channelName={edit ? `${edit.platName} / ${edit.channelName}` : ''}
-        canPlatformEdit={canConfig}
+        canPlatformEdit={canPlatformEdit}
         onClose={() => setEdit(null)}
         onSaved={() => { setEdit(null); setNonce(Date.now()); }}
       />

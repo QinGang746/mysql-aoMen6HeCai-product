@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.autofetch.execute']);
+  const auth = await requireApiAuthAll(['system.autofetch.run']);
   if (!auth.ok) return auth.res;
   const b = await req.json().catch(() => null);
   if (!b || !Array.isArray(b.items) || !b.items.length) {
