@@ -4,6 +4,7 @@ import { Alert, Button, Checkbox, CircularProgress, Snackbar, Tab, Tabs, TextFie
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { useAuth } from '@/components/AuthProvider';
 import { BLOCK_TABS_SX } from '@/components/PlatformTypeTabs';
+import { TAB_LINKAGE_NOTES, TAB_LINKAGE_TIPS } from '@/lib/auth/menuNotes';
 import { roleRank } from '@/lib/auth/roles';
 import SystemMenuPanel from './SystemMenuPanel';
 import SystemGrantPanel from './SystemGrantPanel';
@@ -431,7 +432,11 @@ export default function PermissionsPage() {
                     <div className="perm-block-head">页内 Tab<span>{curTabs.length}</span></div>
                     {curTabs.length ? curTabs.map((t) => (
                       <label key={t.code} className="perm-row" style={{ opacity: granted.has(curPage.code) ? 1 : 0.55 }}>
-                        <span className="perm-row-name">{t.title}<small>{t.code}</small></span>
+                        <span className="perm-row-name">
+                          {t.title}
+                          {TAB_LINKAGE_NOTES[t.code] && <em className="perm-link-note" title={TAB_LINKAGE_TIPS[t.code]}>{TAB_LINKAGE_NOTES[t.code]}</em>}
+                          <small>{t.code}</small>
+                        </span>
                         <Checkbox size="small" checked={granted.has(curPage.code) && granted.has(t.code)}
                           onChange={() => toggleTab(curPage, t)} disabled={locked || saving || !granted.has(curPage.code)} />
                       </label>

@@ -9,6 +9,7 @@
 //   326期：【七肖中特】马虎羊蛇龙牛兔 开000准  栏目带括号、生肖裸露
 //   326期《必中九肖》（牛虎狗羊兔马鼠鸡猪）开:0000准 双括号
 //   326期【狗牛羊龙蛇鼠马猴兔】开0000准      正文无栏目名（栏目在 topic 字段）
+//   344期最牛四肖：牛猪鸡鼠开0000准          裸栏目名含生肖字（「牛」），需先剥栏目名再取生肖
 
 export const ZODIAC = '鼠牛虎兔龙蛇马羊猴鸡狗猪';
 const ZODIAC_SET = new Set(ZODIAC.split(''));
@@ -102,8 +103,18 @@ export function parsePostContent(content: string, expectCount: number, contentLa
     .replace(/[《（{]([^》）}]*)[》）}]/g, (m, inner: string) => (isPureZodiac(inner) ? m : ''))
     .replace(/♥([^♥]*)♥/g, (m, inner: string) => (isPureZodiac(inner) ? m : ''));
 
-  // 4) 按序提取生肖字符
-  const zodiacs = [...cleaned].filter((c) => ZODIAC_SET.has(c));
+  // 4) 按序提取生肖字符。裸栏目名可能自带生肖字（如「最牛四肖：牛猪鸡鼠开」的「牛」），
+  //    先尝试去掉栏目名再取；只有数量/重复校验通过才采用，否则回退到原逻辑。
+  const afterIssue = cut.replace(/^\s*\d+\s*期/, '');
+  const labelPhrase = afterIssue.match(/[一-龥]{2,10}(?:肖|中特|必中|一头|波色|单双|大小|家野)/)?.[0] ?? '';
+  const zodiacsOf = (text: string) => [...text].filter((c) => ZODIAC_SET.has(c));
+  const validZodiacs = (zs: string[]) => (
+    zs.length > 0
+    && new Set(zs).size === zs.length
+    && (!expectCount || zs.length === expectCount)
+  );
+  let zodiacs = zodiacsOf(labelPhrase ? afterIssue.replace(labelPhrase, ' ') : afterIssue);
+  if (!validZodiacs(zodiacs)) zodiacs = zodiacsOf(cleaned);
   if (!zodiacs.length) return { ok: false, reason: '未提取到生肖', rawLine };
   if (new Set(zodiacs).size !== zodiacs.length) return { ok: false, reason: '生肖重复', rawLine };
   if (expectCount && zodiacs.length !== expectCount) {

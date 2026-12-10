@@ -985,3 +985,34 @@ body { background: var(--c-bg); color: var(--c-text); }
   .perm-col { max-height: 340px; }
   .perm-col.perm-detail { max-height: none; }
 }
+
+/* ===== 成本测算 ===== */
+.cost-num-input { width: 62px; height: 26px; box-sizing: border-box; border: 1px solid #d5dce6; border-radius: 5px; padding: 0 5px; font-size: 11.5px; text-align: right; background: #fff; }
+.cost-mode-select { height: 26px; border: 1px solid #d5dce6; border-radius: 5px; font-size: 11.5px; background: #fff; padding: 0 3px; }
+.cost-del { border: 0; background: none; color: #b23a3a; font-size: 11.5px; cursor: pointer; padding: 0 3px; }
+.cost-del:hover { text-decoration: underline; }
+.cost-total { display: flex; flex-wrap: wrap; gap: 16px; padding: 8px 10px; border-top: 1px solid #e5e9ef; font-size: 12px; color: #4a5563; }
+.sig-cost-btn { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid #c9d4e2; background: #fff; color: #4f7fc0; font-size: 14px; line-height: 18px; cursor: pointer; }
+.sig-cost-btn:hover { background: #eef3fa; }
+.sig-cost-btn.on { border-color: #7fd0a0; background: #e8f6ec; color: #1e8e4e; font-weight: 700; }
+.sig-cost-btn:disabled { color: #c3cad3; border-color: #e5e9ef; cursor: default; }
+.pick-cost-btn { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid #c9d4e2; background: #fff; color: #4f7fc0; font-size: 14px; line-height: 18px; cursor: pointer; }
+.pick-cost-btn:hover { background: #eef3fa; }
+.pick-cost-btn.on { border-color: #7fd0a0; background: #e8f6ec; color: #1e8e4e; font-weight: 700; }
+.pick-cost-btn:disabled { color: #c3cad3; border-color: #e5e9ef; cursor: default; }
+
+/* 权限配置 · 页内 Tab 联动说明标签 */
+.perm-link-note { display: inline-block; margin-left: 5px; padding: 0 4px; border-radius: 4px; background: #e8f0fb; color: #2f5fa8; font-size: 9.5px; font-style: normal; line-height: 15px; white-space: nowrap; vertical-align: middle; }
+
+/* 成本测算 · 筛选分隔与手动新增表单 */
+.cost-sep { color: #c3cad3; font-size: 12px; padding: 0 2px; user-select: none; }
+.cost-form .pe-label { font-size: 12.5px; }
+.cost-form .pe-row { margin-bottom: 8px; }
+.cost-form .pe-hint { font-size: 10.5px; }
+
+/* 成本测算 · 模拟开奖输入与顶部统计小区块 */
+.cost-sim-input { width: 62px; height: 30px; box-sizing: border-box; border: 1px solid #d5dce6; border-radius: 6px; padding: 0 6px; font-size: 12px; text-align: center; background: #fff; }
+.cost-stats { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; }
+.cost-stat { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border: 1px solid #b9cfe9; border-radius: 6px; background: #dce8f8; font-size: 11.5px; color: #2f4a6a; white-space: nowrap; }
+.cost-stat b { font-size: 12.5px; color: #1f3d6b; }
+.cost-stat.sim { background: #fdf0cf; border-color: #e8d49b; color: #9a6200; }

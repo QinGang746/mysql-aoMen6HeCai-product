@@ -16,6 +16,7 @@ import { useAuth } from '@/components/AuthProvider';
 import TablePager from '@/components/TablePager';
 import { BLOCK_TABS_SX } from '@/components/PlatformTypeTabs';
 import SchemeCompareDialog from './SchemeCompareDialog';
+import CostCalcPanel from '@/components/decision/CostCalcPanel';
 import { SOFT_HEX } from '@/lib/util';
 import { lunarYearOf } from '@/lib/lotteryMap';
 import { localToday } from '@/lib/dates';
@@ -90,7 +91,7 @@ export default function PickerPage() {
   const [savingScheme, setSavingScheme] = useState(false);
   const [selSchemes, setSelSchemes] = useState<number[]>([]);
   const [mergeMode, setMergeMode] = useState<'union' | 'intersect'>('union');
-  const [tab, setTab] = useState<'pick' | 'schemes' | 'organize'>('pick');
+  const [tab, setTab] = useState<'pick' | 'schemes' | 'organize' | 'cost'>('pick');
   const [orgRaw, setOrgRaw] = useState('');
   const [org, setOrg] = useState<{ numbers: number[]; unique: number[]; invalid: number } | null>(null);
   const [orgSort, setOrgSort] = useState<'asc' | 'desc'>('asc');
@@ -105,10 +106,54 @@ export default function PickerPage() {
     { key: 'pick' as const, label: '挑码工具', perm: 'admin.picker.pick' },
     { key: 'schemes' as const, label: `收藏方案（${schemes.length}）`, perm: 'admin.picker.schemes' },
     { key: 'organize' as const, label: '号码整理', perm: 'admin.picker.organize' },
+    { key: 'cost' as const, label: '成本测算', perm: 'admin.picker.cost' },
   ];
   const allowedTabs = TABS.filter((t) => permissions.includes(t.perm));
   const activeTab = allowedTabs.some((t) => t.key === tab) ? tab : (allowedTabs[0]?.key ?? 'pick');
   const canCompare = permissions.includes('admin.picker.compare');
+  const canCost = permissions.includes('admin.picker.cost');
+  const [costKeys, setCostKeys] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!canCost) { setCostKeys(new Set()); return; }
+    let alive = true;
+    fetch('/api/system/cost-calc/keys?sourceType=scheme', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => { if (alive) setCostKeys(new Set(Array.isArray(d?.keys) ? d.keys : [])); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [canCost, schemeTick]);
+  const toggleSchemeCost = async (s: Scheme) => {
+    const key = String(s.id);
+    const prev = new Set(costKeys);
+    const has = prev.has(key);
+    const next = new Set(prev);
+    if (has) next.delete(key); else next.add(key);
+    setCostKeys(next);
+    try {
+      const covered = (s.numbers?.length ? s.numbers : s.anyNumbers) ?? [];
+      if (!covered.length) throw new Error('该方案没有号码');
+      const res = has
+        ? await fetch(`/api/system/cost-calc/rows?sourceType=scheme&sourceKey=${key}`, { method: 'DELETE' })
+        : await fetch('/api/system/cost-calc/rows', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              sourceType: 'scheme', sourceKey: key, sourceName: s.name,
+              payload: {
+                numbers: covered, anyNumbers: s.anyNumbers ?? [], title: s.name,
+                dimension: '收藏方案', date: String(s.createdAt).slice(0, 10),
+                note: `${s.ownerName || '—'} · ${s.lunarYear}年`,
+              },
+              calcDate: localToday(), stake: 10, odds: 47, betMode: 'buy',
+            }),
+          });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d?.error || '操作失败');
+      setSnack(has ? '已移出成本测算' : '已加入成本测算');
+    } catch (e: any) {
+      setCostKeys(prev);
+      setSnack(e?.message || '操作失败');
+    }
+  };
   const pickedSchemes = useMemo(() => schemes.filter((s) => selSchemes.includes(s.id)), [schemes, selSchemes]);
   const mergeOf = (numsOf: (s: Scheme) => number[]) => {
     if (!pickedSchemes.length) return [] as number[];
@@ -298,14 +343,18 @@ export default function PickerPage() {
       <div className="pick-head" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <Typography component="h1" sx={{ fontSize: 18, fontWeight: 700, color: '#2f3a4a' }}>挑码工具</Typography>
         <Typography sx={{ fontSize: 12, color: '#8a94a3' }}>
-          先选条件，下面会实时显示符合条件的号码。
+          {activeTab === 'cost' ? '把信号/收藏方案加入后，按覆盖号码注数 × 单注计算成本与命中盈亏。' : '先选条件，下面会实时显示符合条件的号码。'}
         </Typography>
         <Box sx={{ flex: 1 }} />
-        <span style={{ fontSize: 12, color: '#6b7788' }}>农历年</span>
-        <Select size="small" value={selectedYear} onChange={(e) => setQYear(Number(e.target.value))}
-          sx={{ height: 30, fontSize: 12.5, minWidth: 150 }}>
-          {data.years.map((y) => <MenuItem key={y} value={y} sx={{ fontSize: 12.5 }}>{y}（{data.yearZodiac[y]}年）</MenuItem>)}
-        </Select>
+        {activeTab !== 'cost' && (
+          <>
+            <span style={{ fontSize: 12, color: '#6b7788' }}>农历年</span>
+            <Select size="small" value={selectedYear} onChange={(e) => setQYear(Number(e.target.value))}
+              sx={{ height: 30, fontSize: 12.5, minWidth: 150 }}>
+              {data.years.map((y) => <MenuItem key={y} value={y} sx={{ fontSize: 12.5 }}>{y}（{data.yearZodiac[y]}年）</MenuItem>)}
+            </Select>
+          </>
+        )}
         {activeTab === 'pick' && canSchemes && (
           <>
             <TextField size="small" placeholder="方案名称（如：红波九肖）" value={schemeName}
@@ -316,7 +365,9 @@ export default function PickerPage() {
               disabled={savingScheme || !condCount} onClick={saveScheme} sx={{ textTransform: 'none' }}>保存方案</Button>
           </>
         )}
-        <Button size="small" startIcon={<RestartAlt />} disabled={!condCount} onClick={reset} sx={{ textTransform: 'none' }}>重置</Button>
+        {activeTab !== 'cost' && (
+          <Button size="small" startIcon={<RestartAlt />} disabled={!condCount} onClick={reset} sx={{ textTransform: 'none' }}>重置</Button>
+        )}
       </div>
 
       {allowedTabs.length ? (
@@ -587,6 +638,7 @@ export default function PickerPage() {
                       <Checkbox size="small" checked={allPageSel} indeterminate={somePageSel && !allPageSel} onChange={togglePageSel} />
                     </TableCell>
                     <TableCell width={52} align="center">序号</TableCell>
+                    {canCost && <TableCell width={52} align="center">测算</TableCell>}
                     <TableCell width={150}>方案名称</TableCell>
                     <TableCell>条件</TableCell>
                     <TableCell width={64} align="center">精准</TableCell>
@@ -607,6 +659,19 @@ export default function PickerPage() {
                             onChange={() => setSelSchemes((x) => (x.includes(s.id) ? x.filter((id) => id !== s.id) : [...x, s.id]))} />
                         </TableCell>
                         <TableCell align="center" sx={{ color: '#6b7788' }}>{schemePage * schemePageSize + i + 1}</TableCell>
+                        {canCost && (
+                          <TableCell align="center">
+                            <Tooltip title={!(s.numbers?.length || s.anyNumbers?.length) ? '该方案没有号码' : costKeys.has(String(s.id)) ? '已加入成本测算，点击移除' : '加入成本测算'}>
+                              <span>
+                                <button type="button" className={`pick-cost-btn${costKeys.has(String(s.id)) ? ' on' : ''}`}
+                                  disabled={!(s.numbers?.length || s.anyNumbers?.length)}
+                                  onClick={() => { void toggleSchemeCost(s); }}>
+                                  {costKeys.has(String(s.id)) ? '✓' : '+'}
+                                </button>
+                              </span>
+                            </Tooltip>
+                          </TableCell>
+                        )}
                         <TableCell title={s.name} sx={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' }}><b>{s.name}</b></TableCell>
                         <TableCell title={schemeSummary(s)} sx={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', color: '#6b7788' }}>{schemeSummary(s)}</TableCell>
                         <TableCell align="center">
@@ -758,6 +823,7 @@ export default function PickerPage() {
           onRemove={(id) => setSelSchemes((x) => x.filter((v) => v !== id))}
           schemes={pickedSchemes} rows={rows} />
       )}
+      {activeTab === 'cost' && <CostCalcPanel />}
       <Snackbar open={!!snack} autoHideDuration={2500} onClose={() => setSnack('')} message={snack} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} />
     </div>
   );

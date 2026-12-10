@@ -1,7 +1,7 @@
 // 成本测算行：加入（落库/幂等）、单条编辑、单条删除、来源页取消勾选。
 import { NextRequest, NextResponse } from 'next/server';
 import { pool, query } from '@/lib/db';
-import { requireApiAuth, requireApiAuthAll } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 import { writeActionLog } from '@/lib/auth/actionLog';
 import { clientIp } from '@/lib/auth/session';
 import { normalizeNumbers, type BetSourceType } from '@/lib/betCalc';
@@ -31,7 +31,7 @@ async function requireSourcePermission(sourceType: BetSourceType) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.decision.cost']);
+  const auth = await requireApiAuthAll(['admin.picker.cost']);
   if (!auth.ok) return auth.res;
 
   const b = await req.json().catch(() => null);
@@ -60,8 +60,8 @@ export async function POST(req: NextRequest) {
   };
   const sourceName = str(b?.sourceName, 255) || payload.title || sourceKey;
   const calcDate = DATE_RE.test(String(b?.calcDate || '')) ? String(b.calcDate) : (payload.date && DATE_RE.test(payload.date) ? payload.date : localDate());
-  const stake = Math.min(1e7, Math.max(0, Number(b?.stake) || 10));
-  const odds = Math.min(1e4, Math.max(0, Number(b?.odds) || 42));
+  const stake = Math.min(1e7, Math.max(0, Math.round(Number(b?.stake) || 10)));
+  const odds = Math.min(1e4, Math.max(0, Math.round(Number(b?.odds) || 47)));
   const betMode = b?.betMode === 'kill' ? 'kill' : 'buy';
 
   const [res]: any = await pool.query(
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.decision.cost']);
+  const auth = await requireApiAuthAll(['admin.picker.cost']);
   if (!auth.ok) return auth.res;
   const b = await req.json().catch(() => null);
   const id = Number(b?.id);
@@ -101,8 +101,8 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: '无权修改该记录' }, { status: 403, headers: NO_STORE });
   }
 
-  const stake = b?.stake !== undefined ? Math.min(1e7, Math.max(0, Number(b.stake) || 0)) : Number(row.stake);
-  const odds = b?.odds !== undefined ? Math.min(1e4, Math.max(0, Number(b.odds) || 0)) : Number(row.odds);
+  const stake = b?.stake !== undefined ? Math.min(1e7, Math.max(0, Math.round(Number(b.stake) || 0))) : Math.round(Number(row.stake));
+  const odds = b?.odds !== undefined ? Math.min(1e4, Math.max(0, Math.round(Number(b.odds) || 0))) : Math.round(Number(row.odds));
   const betMode = b?.betMode === 'kill' ? 'kill' : b?.betMode === 'buy' ? 'buy' : row.bet_mode;
 
   await pool.query(
@@ -117,14 +117,30 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.decision.cost']);
+  const auth = await requireApiAuthAll(['admin.picker.cost']);
   if (!auth.ok) return auth.res;
   const sp = req.nextUrl.searchParams;
+  const idsParam = sp.get('ids') || '';
   const id = Number(sp.get('id'));
   const sourceType = sp.get('sourceType') as BetSourceType;
   const sourceKey = sp.get('sourceKey') || '';
 
   let deleted = 0;
+  // 批量删除：ids=1,2,3；普通用户只能删自己的，管理员/超管可删任意
+  if (idsParam) {
+    const ids = idsParam.split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 1000);
+    if (!ids.length) return NextResponse.json({ error: 'ids 不合法' }, { status: 400, headers: NO_STORE });
+    const all = isAdmin(auth.user.role);
+    const [res]: any = all
+      ? await pool.query(`DELETE FROM conf_bet_calc_row WHERE id IN (?)`, [ids])
+      : await pool.query(`DELETE FROM conf_bet_calc_row WHERE id IN (?) AND user_id = ?`, [ids, auth.user.id]);
+    deleted = Number(res?.affectedRows ?? 0);
+    await writeActionLog({
+      operator: auth.user, action: 'COST_CALC_DEL', module: 'system', ip: clientIp(req),
+      detail: `批量移出成本测算：${deleted} 条（请求 ${ids.length}）`,
+    });
+    return NextResponse.json({ ok: true, deleted }, { headers: NO_STORE });
+  }
   if (Number.isInteger(id) && id > 0) {
     const rows = await query<{ user_id: number }>(`SELECT user_id FROM conf_bet_calc_row WHERE id = ? LIMIT 1`, [id]);
     const row = rows[0];

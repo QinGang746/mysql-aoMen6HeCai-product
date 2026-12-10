@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert, Button, Checkbox, CircularProgress, Snackbar, TextField,
 } from '@mui/material';
+import { TAB_LINKAGE_NOTES, TAB_LINKAGE_TIPS } from '@/lib/auth/menuNotes';
 
 type Scope = 'business' | 'system';
 type Feature = {
@@ -354,7 +355,11 @@ export default function SystemGrantPanel() {
                 const locked = curPage.effectiveScope === 'system' && !selected.has(curPage.code);
                 return (
                   <label key={f.code} className="perm-row" style={{ opacity: locked ? 0.55 : 1 }}>
-                    <span className="perm-row-name">{f.title}<small>{f.code}</small></span>
+                    <span className="perm-row-name">
+                      {f.title}
+                      {TAB_LINKAGE_NOTES[f.code] && <em className="perm-link-note" title={TAB_LINKAGE_TIPS[f.code]}>{TAB_LINKAGE_NOTES[f.code]}</em>}
+                      <small>{f.code}</small>
+                    </span>
                     <ScopeTag raw={f.menuScope} effective={f.effectiveScope} />
                     <Checkbox size="small" checked={selected.has(f.code)}
                       onChange={() => toggleFeature(curPage, f)} disabled={saving || locked} />

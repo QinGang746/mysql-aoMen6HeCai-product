@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { requireApiAuthAll } from '@/lib/auth/guard';
-import { computeBet, summarizeBets, type BetMode, type BetPayload } from '@/lib/betCalc';
+import { computeBet, summarizeBets, type BetPayload } from '@/lib/betCalc';
 
 export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -31,7 +31,7 @@ function parsePayload(s: string): BetPayload {
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await requireApiAuthAll(['system.decision.cost']);
+  const auth = await requireApiAuthAll(['admin.picker.cost']);
   if (!auth.ok) return auth.res;
 
   const sp = req.nextUrl.searchParams;
@@ -46,13 +46,14 @@ export async function GET(req: NextRequest) {
   const args: any[] = [];
   if (scope === 'mine') { where.push('r.user_id = ?'); args.push(auth.user.id); }
   if (sourceType) { where.push('r.source_type = ?'); args.push(sourceType); }
-  if (range === 'today') where.push('r.calc_date = CURDATE()');
-  else if (range === '7d') where.push('r.calc_date >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)');
-  else if (range === '30d') where.push('r.calc_date >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)');
-  else if (range === 'month') where.push("r.calc_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01')");
+  // 时间维度按「加入时间」筛选：每天新加入的测算数据各不相同；默认今天
+  if (range === 'today') where.push('DATE(r.created_at) = CURDATE()');
+  else if (range === '7d') where.push('r.created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)');
+  else if (range === '30d') where.push('r.created_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)');
+  else if (range === 'month') where.push("r.created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')");
   else if (range === 'custom') {
-    if (DATE_RE.test(from)) { where.push('r.calc_date >= ?'); args.push(from); }
-    if (DATE_RE.test(to)) { where.push('r.calc_date <= ?'); args.push(to); }
+    if (DATE_RE.test(from)) { where.push('DATE(r.created_at) >= ?'); args.push(from); }
+    if (DATE_RE.test(to)) { where.push('DATE(r.created_at) <= ?'); args.push(to); }
   }
 
   const rows = await query<any>(
@@ -60,34 +61,21 @@ export async function GET(req: NextRequest) {
        FROM conf_bet_calc_row r
        JOIN conf_user_account u ON u.id = r.user_id
       WHERE ${where.length ? where.join(' AND ') : '1=1'}
-      ORDER BY r.calc_date DESC, r.id DESC
+      ORDER BY r.created_at DESC, r.id DESC
       LIMIT 1000`,
     args,
   );
 
-  const dates = [...new Set(rows.map((r) => ymd(r.calc_date)))];
-  const draws = dates.length
-    ? await query<{ d: string; n: number; z: string | null }>(
-        `SELECT DATE_FORMAT(draw_date, '%Y-%m-%d') d, special_number n, special_zodiac z
-           FROM draw_history
-          WHERE status = 1 AND draw_date IN (?)
-          ORDER BY draw_date, id`,
-        [dates],
-      )
-    : [];
-  const drawMap = new Map<string, { n: string; z: string | null }>();
-  for (const d of draws) drawMap.set(String(d.d), { n: String(d.n), z: d.z });
-
+  // 开奖结果不落库、不读取开奖库：列表只给出成本，命中/盈亏由前端「模拟开奖」实时计算
   const computed = rows.map((r) => {
     const payload = parsePayload(r.payload_json);
-    const draw = drawMap.get(ymd(r.calc_date));
     const c = computeBet({
       numbers: payload.numbers,
       stake: Number(r.stake),
       odds: Number(r.odds),
-      betMode: (r.bet_mode as BetMode) || 'buy',
-      drawNumber: draw?.n ?? null,
-      drawZodiac: draw?.z ?? null,
+      betMode: 'buy',
+      drawNumber: null,
+      drawZodiac: null,
     });
     return {
       id: Number(r.id),

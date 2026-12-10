@@ -355,6 +355,7 @@ ON DUPLICATE KEY UPDATE
 | 信号侧 | 策略回测 | `system.insights.backtest` | `backtest.ts`：连中打反、连断跟随、大热必死、盲点爆冷、复合遗漏追击；特肖赔率固定 1:9.5，期望值仅供横向比较 |
 | 工具侧 | 自选收藏 | `system.decision.favorite` | `conf_user_favorite` 用户收藏 |
 | 工具侧 | 数据健康 | `system.decision.health` | 最新开奖/最新预测日期、缺预测的开奖日、平台落后天数 |
+| 工具侧 | 成本测算 | `system.decision.cost` | `components/decision/CostCalcPanel.tsx`：信号总表/收藏方案加入覆盖号码，按「码数 × 单注」计算成本与命中盈亏；支持加入时间筛选、管理员看全部/本人、单条删除、清理 30 天前历史、手动新增、导出 CSV；表 `conf_bet_calc_row` |
 
 **列表「达阈进度」**（2026-12-02）：统一组件 `components/insights/GaugeBar.tsx`，参照重点推荐·连肖的刻度条压缩成表格列。已接入：
 - 信号总表（按 `ratio` 达阈% + 100% 阈值线）
@@ -369,6 +370,7 @@ ON DUPLICATE KEY UPDATE
 
 **信号总表 · 栏目历史预测**（2026-12-07）：连势/拐点/明灯的平台栏目对象名可点击，打开 `components/PredictionHistoryDialog.tsx`：左侧月份目录（复用预测数据录入 `side-nav/pe-day` 时间轴样式，新→旧），右侧该月预测明细（旧→新），列 = 序号 / 时间 / 期号 / 开奖结果（特码号码-生肖-五行-波色，号码球复用挑码工具精准号码样式：号码 + 生肖·五行，按波色浅底，不再附波色文字）/ 预测内容 / 结果 / 被杀 / 最大连中 / 最大连断（截至该期的历史累计，待开奖不参与连势）；结果列截图配色黑字（命中 `#b7df8a` / 未命中 `#ffb2b2` / 待开奖 `#ffe9a8`），未命中时预测内容加灰底 `#d9d9d9`。数据接口 `GET /api/predictions/history?platformId&channel&month`，权限 `system.insights.signals` / `config.platforms` / `admin.predictions` 任一即可；`SignalRow` 新增 `platformId/platformName/channelName`。
 - 拐点行的「类型」标签取平台最近一条已结算预测的 `predict_type`；`allPreds` 必须同时映射 `pt/type`，否则 `buildTurning` 回退 9肖（2026-12-07 修复）。
+- 成本测算（2026-12-10）：信号总表在「级别」前显示「测算」列，收藏方案在「序号」后显示「测算」列；可见性只由 Tab 权限 `system.decision.cost` 控制，状态按当前登录用户隔离（管理员在成本测算 Tab 可切「仅看本人/全部」，来源页仍只显示本人状态）。加入即落库（`conf_bet_calc_row`），再点取消；清理 30 天前历史按 `created_at`，普通用户仅本人、管理员/超管全部。
 
 **信号总表成本/收益口径**（2026-12-01 修复）：- 成本 = 覆盖号码数 N × 单注 U。
 - 命中时只有 1 注中奖，其余 N−1 注全输：命中净收益 = U × 赔率 − N×U（含本金）或 U ×（赔率+1）− N×U（不含本金）。
@@ -420,14 +422,15 @@ ON DUPLICATE KEY UPDATE
 ### 5.11 挑码工具（数据维护）
 
 - 页面：`/admin/picker`，菜单 `admin.picker`（business，只写 `conf_menu`，不默认授权）。条件模型见 `lib/picker.ts`：同一分类内多选 = OR、跨分类 = AND、复合 = 生肖 AND 波色（多条之间 OR）；`01-24` 小、`25-49` 大。
-- 顶部三个 Tab：「挑码工具」= 条件按键 + 精准号码 + 备选号码；「收藏方案」= 上区块同时展示合并后的精准/备选号码球（并集/交集，可分别复制），下区块为方案表格列表（分页、当前页全选、跨页勾选、批量删除、单条载入/删除）；「号码整理」= 粘贴解析去重与覆盖分析。
-- 页内权限（2026-12-10）：Tab `admin.picker.pick / admin.picker.schemes / admin.picker.organize`；操作 `admin.picker.compare`（比对方案，在收藏方案 Tab 使用）。收藏方案接口需页面 `admin.picker` + Tab `admin.picker.schemes`。
+- 顶部四个 Tab：「挑码工具」= 条件按键 + 精准号码 + 备选号码；「收藏方案」= 上区块同时展示合并后的精准/备选号码球（并集/交集，可分别复制），下区块为方案表格列表（分页、当前页全选、跨页勾选、批量删除、单条载入/删除）；「号码整理」= 粘贴解析去重与覆盖分析；「成本测算」= 信号/收藏方案加入后的成本与盈亏测算（`components/decision/CostCalcPanel.tsx`，表 `conf_bet_calc_row`）。
+- 页内权限（2026-12-10）：Tab `admin.picker.pick / admin.picker.schemes / admin.picker.organize / admin.picker.cost`；操作 `admin.picker.compare`（比对方案，在收藏方案 Tab 使用）。收藏方案接口需页面 `admin.picker` + Tab `admin.picker.schemes`；成本测算接口需 `admin.picker.cost`，信号加入另需 `system.insights.signals`。权限配置页在 `admin.picker.cost` 后显示「联动信号/方案测算列」标签。
 - 第三个 Tab「号码整理」：粘贴多个方案的号码，宽松解析 1–49（`lib/picker.ts` 的 `parseNumberText`，支持分隔符/连续两位数字，忽略日期年份与越界），去重排序后可复制；用 `coverageOf` 展示生肖/波色/五行覆盖（当前农历年），支持带入当前精准/备选号码。
 - 复制号码统一走 `lib/clipboard.ts`（Clipboard API + `textarea/execCommand` 回退），适配内网 IP / 非 HTTPS。
 - 条件区 7 个分类（生肖/波色/大小/单双/五行/头数/尾数）标题右侧有「反选」：当前分类取反，未选时等于全选；复合条件不提供反选。
 - 「收藏方案」：保存当前条件时同时写入精准号码与备选号码（`numbers_text/number_count`、`any_numbers_text/any_count`，按登录用户隔离，最多返回 500 条）；保存时服务端按条件重算号码，不信任前端结果。
+- 成本测算（Tab `admin.picker.cost`）：信号总表「级别」前、收藏方案「序号」后的「测算」列用于加入/移出（立即落库 `conf_bet_calc_row`，按用户隔离）；成本测算 Tab 支持按加入时间筛选、管理员切「仅看本人/全部」、单条删除、清理 30 天前历史（普通本人/管理员全部，按 `created_at`）、手动新增、导出 CSV。
 - 接口：`GET/POST /api/admin/picker/schemes`、`DELETE /api/admin/picker/schemes/{id}`、`POST /api/admin/picker/schemes/bulk`（均需 `admin.picker`）。
-- SQL：`lottery_23-挑码方案收藏.sql`（建表）、`lottery_24-挑码方案补充备选号码.sql`（补 `any_numbers_text/any_count`）、`lottery_26-权限细化-挑码工具与自动采集.sql`（页内 Tab/操作权限，见 5.8）。
+- SQL：`lottery_23-挑码方案收藏.sql`（建表）、`lottery_24-挑码方案补充备选号码.sql`（补 `any_numbers_text/any_count`）、`lottery_26-权限细化-挑码工具与自动采集.sql`（页内 Tab/操作权限，见 5.8）、`lottery_28-成本测算.sql`（建表 + 原系统 Tab）、`lottery_29-成本测算迁移到挑码工具.sql`（迁到 `admin.picker.cost`）。
 
 ## 6. 新增页面/接口的标准步骤
 
@@ -462,7 +465,7 @@ ON DUPLICATE KEY UPDATE
 
 ### 6.3 新增 SQL 迁移
 
-1. 文件名：`lottery_XX-描述.sql`（放在上级目录 `../mysql-aoMen6HeCai/2.1-DB-Init数据库SQL/` **根目录**；XX 接着现有编号；当前最新为 `lottery_27-预测数据录入-操作权限.sql`，新增迁移从 28 开始；执行/归档移动由用户手动处理。注意 08 历史上是预测唯一键脚本，已被 07 整合，不要复用；文件内部标题可能写旧编号，以文件名和目录实际顺序为准）。
+1. 文件名：`lottery_XX-描述.sql`（放在上级目录 `../mysql-aoMen6HeCai/2.1-DB-Init数据库SQL/` **根目录**；XX 接着现有编号；当前最新为 `lottery_29-成本测算迁移到挑码工具.sql`，新增迁移从 30 开始；执行/归档移动由用户手动处理。注意 08 历史上是预测唯一键脚本，已被 07 整合，不要复用；文件内部标题可能写旧编号，以文件名和目录实际顺序为准）。
 2. 开头 `SET NAMES utf8mb4; USE lottery;`。
 3. 幂等：`IF NOT EXISTS`、`ON DUPLICATE KEY UPDATE`、`information_schema` 检查索引/字段。
 4. 应用：`node scripts/apply_sql_file.mjs <文件名>`（文件在根目录）；归档目录里的老文件如需执行，参数用 `（人工处理）已执行的SQL/<文件名>`。
@@ -570,7 +573,7 @@ curl -i -H "Origin: http://127.0.0.1:3000" \
 6. `conf_user_account.status=3` 时登录直接拒绝；解锁要同时改回 `status=1`。
 7. 登录日志旧数据可能有 `device_type=NULL`，页面显示“未知”，不要当成异常删除。
 8. `lottery_02` 分片文件在目录里可能叫 `lottery_02-插入数据01~05...`，README/手册可能仍写 `lottery_02-01~05`；执行前先 `ls` 看实际文件名。
-9. 历史 11~15 已并入 `lottery_08`（11=登录检查，12=平台信息，13=重点推荐页内 Tab 权限 + 预测查看改名，14=预测数据操作权限，15=拆分 Excel 导入/增删改权限），不要再执行原文件；归档目录里的旧 09 / 10 / 17 也不要执行。当前已有库升级顺序：`lottery_08_菜单权限升级-登录日志-平台信息-重点推荐.sql` → `lottery_09_整合版-手机端菜单-平台排序-登录检查扩展.sql` → `lottery_10-菜单敏感级别与系统管理分组.sql` → `lottery_11-登录会话有效期设置.sql` → `lottery_12-数据雷达-全量整合.sql` → `lottery_13-系统版升级整合.sql` → `lottery_14-预测决策-全量整合.sql` → `lottery_15-操作审计扩展.sql` → `lottery_16-自动采集与数据清洗-全量整合.sql` → `lottery_17-阈值设置与平台提取器.sql` → `lottery_18-重点关注平台标签.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_21-系统版阈值默认值-整合版.sql`（含原 20 建表 + 21 默认快照）→ `lottery_26-权限细化-挑码工具与自动采集.sql` → `lottery_27-预测数据录入-操作权限.sql`；新增迁移从 28 开始。
+9. 历史 11~15 已并入 `lottery_08`（11=登录检查，12=平台信息，13=重点推荐页内 Tab 权限 + 预测查看改名，14=预测数据操作权限，15=拆分 Excel 导入/增删改权限），不要再执行原文件；归档目录里的旧 09 / 10 / 17 也不要执行。当前已有库升级顺序：`lottery_08_菜单权限升级-登录日志-平台信息-重点推荐.sql` → `lottery_09_整合版-手机端菜单-平台排序-登录检查扩展.sql` → `lottery_10-菜单敏感级别与系统管理分组.sql` → `lottery_11-登录会话有效期设置.sql` → `lottery_12-数据雷达-全量整合.sql` → `lottery_13-系统版升级整合.sql` → `lottery_14-预测决策-全量整合.sql` → `lottery_15-操作审计扩展.sql` → `lottery_16-自动采集与数据清洗-全量整合.sql` → `lottery_17-阈值设置与平台提取器.sql` → `lottery_18-重点关注平台标签.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_21-系统版阈值默认值-整合版.sql`（含原 20 建表 + 21 默认快照）→ `lottery_26-权限细化-挑码工具与自动采集.sql` → `lottery_27-预测数据录入-操作权限.sql` → `lottery_28-成本测算.sql` → `lottery_29-成本测算迁移到挑码工具.sql`；新增迁移从 30 开始。
 10. `app/admin/draws` 页面还在，但菜单 `admin.draws` 已在 07 中删除，侧边栏不可见；开奖数据走 `/admin/sync`。
 11. 权限配置中“已手工保存过”的用户以 `conf_user_menu` 为准；`conf_user_menu_log` 的 `SAVE` 标记用于区分是否配置过。
 12. 平台改名会同步大量预测记录，必须事务 + 冲突检查 + 审计；不要用普通 UPDATE 裸改。
@@ -588,6 +591,7 @@ curl -i -H "Origin: http://127.0.0.1:3000" \
 24. 系统版「信号总表/日报」重计算有 30–60 秒缓存；改完开奖或预测后页面可能短暂不更新，刷新按钮会重新请求但缓存仍可能命中，必要时等 TTL 或重启（不要自动重启）。
 25. 权限配置页顶部说明文案是旧口径（写管理员默认不含配置管理）；实际默认按 `getDefaultGrantedCodes` 动态计算。以代码和「系统菜单」的规则速查为准，不要按文案改逻辑。
 26. `scripts/apply_sql_file.mjs` 把参数拼到 `2.1-DB-Init数据库SQL` 根目录；新 SQL 直接生成在根目录，调用时传文件名即可。归档目录名为 `（人工处理）已执行的SQL/`，只有需要重跑老文件时才带这个子目录，且不要替用户移动/归档。
+27. 自动采集「失败：fetch failed」不是解析器问题：它是 Node fetch 在 DNS/TCP/TLS 层失败的外层错误，真实原因在 `error.cause`（常见 `ECONNRESET`）。阿里云线上访问 1588 等站点时，真实 SNI 的 TLS 握手会被 CDN 直接 RST；改用伪 SNI（`www.baidu.com`）+ 真实 `Host` 头可正常返回页面（CDN 会返回默认自签/过期证书，需 `rejectUnauthorized:false`）。`lib/fetch/topicApi.ts` 的 `fetchText` 已内置该降级通道，切换「解析方案」无效，因为请求在解析前就失败了。排查用 `scripts/probe_fetch.mjs`（会打印 cause）。
 
 ---
 

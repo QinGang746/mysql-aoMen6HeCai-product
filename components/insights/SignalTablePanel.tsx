@@ -8,13 +8,14 @@
 //   16 列 → 10 列：阈值+达阈% 合并、成本+命中净收益合并、# 移入展开行；
 //   最近时间/最大遗漏/佐证/全量覆盖号码 收进点击展开行；建议压 1 行 hover 看全文；
 //   级别、对象不再冻结（横向滚动时跟随滚动）；对象列保留 2px 黑色右边框。
-import { Fragment, memo, useCallback, useMemo, useRef, useState } from 'react';
-import { Alert, Box, Checkbox, CircularProgress, MenuItem, Select, Table, TableBody, TableContainer, TableHead, TableRow, TableCell, TextField, Tooltip } from '@mui/material';
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Box, Checkbox, CircularProgress, MenuItem, Select, Snackbar, Table, TableBody, TableContainer, TableHead, TableRow, TableCell, TextField, Tooltip } from '@mui/material';
 import { useApi } from '@/components/useApi';
 import { useAuth } from '@/components/AuthProvider';
 import { downloadCsv } from '@/lib/csv';
 import { logExport } from '@/lib/exportAudit';
 import { colorOf, type NumberMeta } from '@/lib/lotteryMap';
+import { localToday } from '@/lib/dates';
 import { LEVEL, LevelTag, PICKER_SX, ZodiacChip } from './SmartBits';
 import GaugeBar from './GaugeBar';
 import { OMIT_SCALES, omitBandLabels, omitColorOf, type CatKey } from '@/lib/analysis/categories';
@@ -159,10 +160,11 @@ type RowViewProps = {
   onOpenHistory: (t: HistTarget) => void;
   until: string;
   board: Board[];
+  costMode: boolean; costAdded: boolean; onToggleCost: (r: SignalRow) => void;
 };
 
 // 行级 memo：勾选/展开某行时只重渲染该行，避免整表几百行全量重渲染（勾选性能关键）
-const RowView = memo(function RowView({ r, index, sel, open, basketMode, unit, odds, gross, colorByLabel, onToggleSelect, onToggleExpand, onGoTab, onOpenHistory, until, board }: RowViewProps) {
+const RowView = memo(function RowView({ r, index, sel, open, basketMode, unit, odds, gross, colorByLabel, onToggleSelect, onToggleExpand, onGoTab, onOpenHistory, until, board, costMode, costAdded, onToggleCost }: RowViewProps) {
   const softOf = (color: string | undefined) => SOFT_COLOR[color ?? ''] ?? null;
   const objBody = () => {
     let s: { bg: string; fg: string } | null = null;
@@ -211,6 +213,18 @@ const RowView = memo(function RowView({ r, index, sel, open, basketMode, unit, o
         {basketMode && (
           <TableCell className="sig-sticky-sel" padding="checkbox">
             <Checkbox size="small" checked={sel} onClick={(e) => e.stopPropagation()} onChange={() => onToggleSelect(r.key)} />
+          </TableCell>
+        )}
+        {costMode && (
+          <TableCell sx={{ width: 44, minWidth: 44, textAlign: 'center' }}>
+            <Tooltip title={!r.numbers.length ? '该信号没有覆盖号码，不能加入测算' : costAdded ? '已加入成本测算，点击移除' : '加入成本测算'}>
+              <span>
+                <button type="button" className={`sig-cost-btn${costAdded ? ' on' : ''}`} disabled={!r.numbers.length}
+                  onClick={(e) => { e.stopPropagation(); onToggleCost(r); }}>
+                  {costAdded ? '✓' : '+'}
+                </button>
+              </span>
+            </Tooltip>
           </TableCell>
         )}
         <TableCell sx={{ width: 60, minWidth: 60 }}><LevelTag level={r.level} /></TableCell>
@@ -298,7 +312,7 @@ const RowView = memo(function RowView({ r, index, sel, open, basketMode, unit, o
       </TableRow>
       {open && (
         <TableRow className="sig-detail">
-          <TableCell colSpan={basketMode ? 14 : 13} sx={{ bgcolor: '#f7f9fc', py: 0.75, px: 1.5, whiteSpace: 'normal' }}>
+          <TableCell colSpan={13 + (basketMode ? 1 : 0) + (costMode ? 1 : 0)} sx={{ bgcolor: '#f7f9fc', py: 0.75, px: 1.5, whiteSpace: 'normal' }}>
             <div className={`sig-detail-grid${(r.dimension === 'omission' && OMIT_BOARD[r.objectType]) || r.dimension === 'pattern' ? ' has-heat' : ''}`}>
               <div>
                 <div style={{ fontSize: 11.5, color: '#3b4656' }}>
@@ -338,6 +352,53 @@ export default function SignalTablePanel({
   const { data, loading, error } = useApi<Data>(`${apiBase}/smart/signals?r=${reload}&until=${until}`);
   const { permissions } = useAuth();
   const canExportCsv = permissions.includes('system.insights.signals');
+  const canCost = permissions.includes('admin.picker.cost');
+  const [costKeys, setCostKeys] = useState<Set<string>>(new Set());
+  const [costMsg, setCostMsg] = useState('');
+  const costKeysRef = useRef(costKeys); costKeysRef.current = costKeys;
+  const costKeyOf = useCallback((r: SignalRow) =>
+    `${r.dimension}|${r.objectType}|${r.objectValue}|${r.platformId ?? ''}|${r.channelName ?? ''}`.slice(0, 160), []);
+  useEffect(() => {
+    if (!canCost) { setCostKeys(new Set()); return; }
+    let alive = true;
+    fetch('/api/system/cost-calc/keys?sourceType=signal', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => { if (alive) setCostKeys(new Set(Array.isArray(d?.keys) ? d.keys : [])); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [canCost, reload]);
+  const toggleCost = useCallback(async (r: SignalRow) => {
+    if (!canCost || !r.numbers.length) return;
+    const key = costKeyOf(r);
+    const has = costKeysRef.current.has(key);
+    const prev = new Set(costKeysRef.current);
+    const next = new Set(prev);
+    if (has) next.delete(key); else next.add(key);
+    setCostKeys(next);
+    try {
+      const res = has
+        ? await fetch(`/api/system/cost-calc/rows?sourceType=signal&sourceKey=${encodeURIComponent(key)}`, { method: 'DELETE' })
+        : await fetch('/api/system/cost-calc/rows', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              sourceType: 'signal', sourceKey: key,
+              sourceName: `${r.objectLabel}${r.platformName ? ` · ${r.platformName}${r.channelName ? `/${r.channelName}` : ''}` : ''}`,
+              payload: {
+                numbers: r.numbers, zodiacs: r.zodiacs ?? [], title: r.objectLabel,
+                platformName: r.platformName ?? '', channelName: r.channelName ?? '',
+                dimension: r.dimensionLabel, date: r.lastDate ?? '', note: `${r.valueText} · ${r.advice}`,
+              },
+              calcDate: r.lastDate || localToday(), stake: unit || 10, odds: odds || 42, betMode: 'buy',
+            }),
+          });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d?.error || '操作失败');
+      setCostMsg(has ? '已移出成本测算' : '已加入成本测算');
+    } catch (e: any) {
+      setCostKeys(prev);
+      setCostMsg(e?.message || '操作失败');
+    }
+  }, [canCost, costKeyOf, unit, odds]);
   const [dim, setDim] = useState<string>('all');
   const [level, setLevel] = useState<string>('all');
   const [q, setQ] = useState('');
@@ -434,6 +495,7 @@ export default function SignalTablePanel({
                     onChange={() => { const x = new Set(selectedKeys); const all = rows.length > 0 && rows.every((r) => x.has(r.key)); rows.forEach((r) => all ? x.delete(r.key) : x.add(r.key)); applySelection(x); }} />
                 </TableCell>
               )}
+              {canCost && <TableCell sx={{ bgcolor: '#DCD4F5 !important', color: '#1f1f1f', width: 44, minWidth: 44, textAlign: 'center' }}>测算</TableCell>}
               <TableCell sx={{ bgcolor: '#DCD4F5 !important', color: '#1f1f1f', width: 60, minWidth: 60 }}>级别</TableCell>
               <TableCell className="sig-object-col" sx={{ bgcolor: '#DDF0C4 !important', color: '#1f1f1f' }}>对象</TableCell>
               <TableCell sx={{ bgcolor: '#DCD4F5 !important', color: '#1f1f1f' }}>维度</TableCell>
@@ -458,11 +520,12 @@ export default function SignalTablePanel({
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.length === 0 && <TableRow><TableCell colSpan={basketMode ? 14 : 13} align="center" sx={{ py: 4, color: '#8a94a3' }}>当前没有触发阈值的信号</TableCell></TableRow>}
+            {rows.length === 0 && <TableRow><TableCell colSpan={13 + (basketMode ? 1 : 0) + (canCost ? 1 : 0)} align="center" sx={{ py: 4, color: '#8a94a3' }}>当前没有触发阈值的信号</TableCell></TableRow>}
             {rows.map((r, i) => (
               <RowView key={r.key} r={r} index={i} sel={selectedKeys.has(r.key)} open={expandedKey === r.key}
                 basketMode={basketMode} unit={unit} odds={odds} gross={gross} colorByLabel={colorByLabel}
-                onToggleSelect={toggleSelect} onToggleExpand={toggleExpand} onGoTab={goTab} onOpenHistory={openHistory} until={until} board={data.omissionBoard ?? []} />
+                onToggleSelect={toggleSelect} onToggleExpand={toggleExpand} onGoTab={goTab} onOpenHistory={openHistory} until={until} board={data.omissionBoard ?? []}
+                costMode={canCost} costAdded={costKeys.has(costKeyOf(r))} onToggleCost={toggleCost} />
             ))}
           </TableBody>
         </Table>
@@ -477,6 +540,8 @@ export default function SignalTablePanel({
         platformName={hist?.platformName}
         channelName={hist?.channelName}
       />
+      <Snackbar open={!!costMsg} autoHideDuration={2200} onClose={() => setCostMsg('')} message={costMsg}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} />
     </section>
   );
 }
