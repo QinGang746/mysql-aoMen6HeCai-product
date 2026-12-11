@@ -3,7 +3,7 @@
 // 只读查询，不写库；编辑/补录由前端调用预测录入接口。
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { requireApiAuth } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 import { addDays, localToday } from '@/lib/dates';
 import { validatePredictionContent } from '@/lib/predictionValidate';
 
@@ -15,7 +15,7 @@ const isMonth = (s: string) => /^\d{4}-\d{2}$/.test(s) && Number(s.slice(5)) >= 
 const STATUS_ORDER: Record<string, number> = { missing: 0, filled: 0, invalid: 1, empty: 2, legacy: 3 };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuth(['config.platforms']);
+  const auth = await requireApiAuthAll(['config.platforms', 'config.platforms.clean']);
   if (!auth.ok) return auth.res;
 
   const b = await req.json().catch(() => ({}));

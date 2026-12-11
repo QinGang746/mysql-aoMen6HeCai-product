@@ -2,7 +2,7 @@
 // 按平台类型校验预测内容；支持类型/日期范围/关键字筛选，分批扫描，不写库。
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { requireApiAuth } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 import {
   VALIDATE_STATUS_LABEL, validatePredictionContent, type PredictionStatus,
 } from '@/lib/predictionValidate';
@@ -17,7 +17,7 @@ const str = (v: unknown, max = 100) => (typeof v === 'string' ? v.trim().slice(0
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuth(['config.platforms']);
+  const auth = await requireApiAuthAll(['config.platforms', 'config.platforms.clean']);
   if (!auth.ok) return auth.res;
 
   const b = await req.json().catch(() => ({}));

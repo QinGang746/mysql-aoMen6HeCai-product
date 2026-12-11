@@ -4,7 +4,7 @@
 // 不改数据库结构：同组保留 id 最小的栏目，其余按类型加后缀（如 小玩才好（8肖））。
 import { NextRequest, NextResponse } from 'next/server';
 import { pool, query } from '@/lib/db';
-import { requireApiAuth } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 import { clientIp } from '@/lib/auth/session';
 import { writeActionLog } from '@/lib/auth/actionLog';
 
@@ -50,7 +50,7 @@ async function buildGroups() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuth(['config.platforms']);
+  const auth = await requireApiAuthAll(['config.platforms', 'config.platforms.clean']);
   if (!auth.ok) return auth.res;
   const body = await req.json().catch(() => ({}));
   const apply = body?.apply === true;

@@ -44,7 +44,7 @@ function fieldDec(body: any, cur: any, key: string, min: number, max: number, la
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const auth = await requireApiAuth(['config.platforms']);
+    const auth = await requireApiAuth(['config.platforms.info', 'system.autofetch.sources.edit']);
     if (!auth.ok) return auth.res;
     const { id } = await params;
     const uid = Number(id);
@@ -75,7 +75,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
 // 编辑平台信息；平台名称/栏目名称变化时同步更新该平台的历史预测记录
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireApiAuth(['config.platforms']);
+  const auth = await requireApiAuth(['config.platforms.info', 'system.autofetch.sources.edit']);
   if (!auth.ok) return auth.res;
 
   const { id } = await params;

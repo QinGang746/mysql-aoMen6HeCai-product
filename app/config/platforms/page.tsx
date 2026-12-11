@@ -219,12 +219,27 @@ export default function PlatformInfoPage() {
   const confirm = useConfirm();
   const { permissions } = useAuth();
   const canFill = permissions.includes('admin.predictions') && permissions.includes('admin.predictions.edit');
+  // 页内 Tab 权限：平台信息=业务；解析方案/数据清洗=系统维度，需在「系统授权」单独授予
+  const canInfoTab = permissions.includes('config.platforms.info');
+  const canParseTab = permissions.includes('config.platforms.parse');
+  const canCleanTab = permissions.includes('config.platforms.clean');
+  const allowedTabs = useMemo(() => ([
+    ...(canInfoTab ? [{ value: 'info' as const, label: '平台信息' }] : []),
+    ...(canParseTab ? [{ value: 'parse' as const, label: '解析方案' }] : []),
+    ...(canCleanTab ? [{ value: 'clean' as const, label: '数据清洗' }] : []),
+  ]), [canInfoTab, canParseTab, canCleanTab]);
   const today = localToday();
   const [pageTab, setPageTab] = useState<'info' | 'parse' | 'clean'>('info');
   const [tick, setTick] = useState(0);
   const [editId, setEditId] = useState<number | null>(null);
   const [toast, setToast] = useState('');
   const [hist, setHist] = useState<{ id: number; platform: string; channel: string } | null>(null);
+
+  // 权限异步加载/变更后，当前 Tab 若已无权限则切到第一个可用 Tab
+  useEffect(() => {
+    if (!allowedTabs.length) return;
+    if (!allowedTabs.some((t) => t.value === pageTab)) setPageTab(allowedTabs[0].value);
+  }, [allowedTabs, pageTab]);
 
   // 数据清洗 → 补录与结算
 
@@ -326,16 +341,19 @@ export default function PlatformInfoPage() {
 
   const pageTabs = (
     <Tabs value={pageTab} onChange={(_, v) => setPageTab(v)} sx={BLOCK_TABS_SX}>
-      <Tab value="info" label="平台信息" />
-      <Tab value="parse" label="解析方案" />
-      <Tab value="clean" label="数据清洗" />
+      {allowedTabs.map((t) => <Tab key={t.value} value={t.value} label={t.label} />)}
     </Tabs>
   );
 
 
   return (
     <div className="dash-page">
-      {pageTab === 'info' && (
+      {!allowedTabs.length && (
+        <div className="dash-card" style={{ padding: 16 }}>
+          <Alert severity="warning">当前账号没有「平台信息」页内 Tab 权限，请联系管理员在「用户授权」或「系统授权」中配置。</Alert>
+        </div>
+      )}
+      {pageTab === 'info' && canInfoTab && (
         <InfoTab
           pageTabs={pageTabs}
           onEdit={(id) => setEditId(id)}
@@ -344,14 +362,14 @@ export default function PlatformInfoPage() {
         />
       )}
 
-      {pageTab === 'parse' && (
+      {pageTab === 'parse' && canParseTab && (
         <div className="dash-card">
           <div style={{ marginBottom: 12 }}>{pageTabs}</div>
           <ParseModesTab />
         </div>
       )}
 
-      {pageTab === 'clean' && (
+      {pageTab === 'clean' && canCleanTab && (
         <CleanTab
           pageTabs={pageTabs}
           canFill={canFill}

@@ -1,14 +1,14 @@
 // 平台信息 → 数据清洗 → 概览：只读统计，供左侧导航/概览卡片使用（60s 缓存）。
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { requireApiAuth } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 import { cached } from '@/lib/cache';
 
 export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function GET() {
-  const auth = await requireApiAuth(['config.platforms']);
+  const auth = await requireApiAuthAll(['config.platforms', 'config.platforms.clean']);
   if (!auth.ok) return auth.res;
   const counts = await cached('platformCleanSummary', 60_000, async () => {
     const one = async (sql: string) => {

@@ -2,7 +2,7 @@
 // 先 dry-run 返回不一致条数，前端确认后再 apply 写库；写库后自动刷新平台历史连势。
 import { NextRequest, NextResponse } from 'next/server';
 import { pool, query } from '@/lib/db';
-import { requireApiAuth } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 import { clientIp } from '@/lib/auth/session';
 import { writeActionLog } from '@/lib/auth/actionLog';
 import { deriveHit, inferKillKeys, killKey } from '@/lib/hit';
@@ -19,7 +19,7 @@ type SettledRow = {
 };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuth(['config.platforms']);
+  const auth = await requireApiAuthAll(['config.platforms', 'config.platforms.clean']);
   if (!auth.ok) return auth.res;
 
   const body = await req.json().catch(() => ({}));

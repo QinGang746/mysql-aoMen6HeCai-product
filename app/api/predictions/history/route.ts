@@ -12,6 +12,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 type MonthRow = { m: string; n: number };
 type Row = {
   id: number; d: string; issue: string | null; content: string | null; killed: string | null; h: string | null;
+  type: string; platform: string; url_display: string | null; url_target: string | null;
   dn: number | null; dz: string | null; dw: string | null; dc: string | null;
 };
 
@@ -46,7 +47,8 @@ export async function GET(req: NextRequest) {
 
   let rows: {
     id: number; date: string; issue: string | null; content: string | null; killed: string | null;
-    hit: string | null; maxHit: number; maxMiss: number;
+    hit: string | null; type: string; platform: string; urlDisplay: string | null; urlTarget: string | null;
+    maxHit: number; maxMiss: number;
     draw: { num: string; zodiac: string | null; wuxing: string | null; color: string | null } | null;
   }[] = [];
 
@@ -55,6 +57,7 @@ export async function GET(req: NextRequest) {
     const all = await query<Row>(
       `SELECT p.id, DATE_FORMAT(p.draw_date, '%Y-%m-%d') d, p.issue_number issue,
               p.prediction_content content, p.killed_content killed, p.hit_result h,
+              p.predict_type type, p.platform_name platform, p.url_display, p.url_target,
               d.special_number dn, d.special_zodiac dz, d.special_wuxing dw, d.special_color dc
          FROM prediction_record p
          LEFT JOIN draw_history d ON d.draw_year = p.draw_year AND d.issue_number = p.issue_number AND d.status = 1
@@ -80,6 +83,7 @@ export async function GET(req: NextRequest) {
       .filter((r) => r.d.startsWith(selected))
       .map((r) => ({
         id: Number(r.id), date: r.d, issue: r.issue, content: r.content, killed: r.killed, hit: r.h,
+        type: r.type, platform: r.platform, urlDisplay: r.url_display, urlTarget: r.url_target,
         maxHit: snap.get(Number(r.id))?.maxHit ?? 0,
         maxMiss: snap.get(Number(r.id))?.maxMiss ?? 0,
         draw: r.dn == null ? null : {
@@ -91,8 +95,16 @@ export async function GET(req: NextRequest) {
       }));
   }
 
+  const [pinfo] = await query<any>(
+    `SELECT plat_name, plat_web_url, plat_url_display
+       FROM platform_info WHERE id = ? AND deleted_at IS NULL LIMIT 1`,
+    [platformId],
+  );
   return NextResponse.json({
     platformId,
+    platformName: pinfo?.plat_name ?? null,
+    platformUrl: pinfo?.plat_web_url ?? null,
+    platformUrlDisplay: pinfo?.plat_url_display ?? null,
     channel: channel || null,
     month: selected || null,
     months: months.map((m) => ({ month: m.m, count: Number(m.n) })),

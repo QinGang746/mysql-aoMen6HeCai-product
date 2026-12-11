@@ -12,7 +12,7 @@ export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuth(['platform.monthly', 'admin.predictions.edit', 'config.platforms']);
+  const auth = await requireApiAuth(['platform.monthly', 'admin.predictions.edit', 'config.platforms.clean']);
   if (!auth.ok) return auth.res;
 
   const b = await req.json().catch(() => ({}));

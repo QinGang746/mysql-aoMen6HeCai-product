@@ -153,7 +153,7 @@ export default function AutoFetchPage() {
       </div>
       <div className="ins-main">
         {activeTab === 'monitor' && <MonitorTab canSchedule={permissions.includes('system.autofetch.monitor.schedule')} canRun={permissions.includes('system.autofetch.monitor.run')} />}
-        {activeTab === 'sources' && <SourcesTab perms={permissions} canPlatformEdit={permissions.includes('config.platforms')} />}
+        {activeTab === 'sources' && <SourcesTab perms={permissions} canPlatformEdit={permissions.includes('config.platforms.info') || permissions.includes('system.autofetch.sources.edit')} />}
         {activeTab === 'run' && <RunTab canRun />}
         {activeTab === 'pending' && <PendingTab canOperate={permissions.includes('system.autofetch.pending.operate')} />}
         {activeTab === 'logs' && <LogsTab canCleanup={permissions.includes('system.autofetch.logs.cleanup')} />}

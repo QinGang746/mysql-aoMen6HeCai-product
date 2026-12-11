@@ -17,7 +17,7 @@ type Row = {
 };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuth(['admin.predictions.recalc', 'platform.monthly', 'config.platforms']);
+  const auth = await requireApiAuth(['admin.predictions.recalc', 'platform.monthly', 'config.platforms.clean']);
   if (!auth.ok) return auth.res;
 
   const b = await req.json().catch(() => ({}));

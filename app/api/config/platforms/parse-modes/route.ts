@@ -3,7 +3,7 @@
 // POST 批量统一设置多个栏目的解析方案（parse_modes 为有序数组，按顺序回退解析）
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
-import { requireApiAuth } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 import { clientIp } from '@/lib/auth/session';
 import { writeActionLog } from '@/lib/auth/actionLog';
 import { listApiChannels } from '@/lib/fetch/sources';
@@ -14,14 +14,14 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 const MODE_KEYS = new Set<string>(PARSE_MODE_OPTIONS.map((m) => m.key));
 
 export async function GET() {
-  const auth = await requireApiAuth(['config.platforms']);
+  const auth = await requireApiAuthAll(['config.platforms', 'config.platforms.parse']);
   if (!auth.ok) return auth.res;
   const channels = await listApiChannels({ includeDisabled: true });
   return NextResponse.json({ channels }, { headers: NO_STORE });
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuth(['config.platforms']);
+  const auth = await requireApiAuthAll(['config.platforms', 'config.platforms.parse']);
   if (!auth.ok) return auth.res;
 
   const b = await req.json().catch(() => ({}));

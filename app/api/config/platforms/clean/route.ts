@@ -2,7 +2,7 @@
 // 只修复能确定口径的记录；预测内容无法识别、或类型与平台信息不一致的，只统计不修改。
 import { NextRequest, NextResponse } from 'next/server';
 import { pool, query } from '@/lib/db';
-import { requireApiAuth } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 import { clientIp } from '@/lib/auth/session';
 import { writeActionLog } from '@/lib/auth/actionLog';
 import { cacheInvalidate } from '@/lib/cache';
@@ -17,7 +17,7 @@ type Row = {
 };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuth(['config.platforms']);
+  const auth = await requireApiAuthAll(['config.platforms', 'config.platforms.clean']);
   if (!auth.ok) return auth.res;
 
   const body = await req.json().catch(() => ({}));

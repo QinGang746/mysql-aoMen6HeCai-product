@@ -2,7 +2,7 @@
 // 只读；批量删除走 placeholders/delete。
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { requireApiAuth } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 
 export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -10,7 +10,7 @@ const str = (v: unknown, max = 100) => (typeof v === 'string' ? v.trim().slice(0
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuth(['config.platforms']);
+  const auth = await requireApiAuthAll(['config.platforms', 'config.platforms.clean']);
   if (!auth.ok) return auth.res;
 
   const b = await req.json().catch(() => ({}));

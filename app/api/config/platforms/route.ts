@@ -1,6 +1,6 @@
 import { query } from '@/lib/db';
 import { intParam, json, errorJson } from '@/lib/util';
-import { requireApiAuth } from '@/lib/auth/guard';
+import { requireApiAuthAll } from '@/lib/auth/guard';
 
 export const runtime = 'nodejs';
 
@@ -9,7 +9,7 @@ const str = (v: unknown, max = 100) => (typeof v === 'string' ? v.trim().slice(0
 // 平台信息列表：配置管理 → 平台信息
 export async function GET(req: Request) {
   try {
-    const auth = await requireApiAuth(['config.platforms']);
+    const auth = await requireApiAuthAll(['config.platforms', 'config.platforms.info']);
     if (!auth.ok) return auth.res;
 
     const sp = new URL(req.url).searchParams;

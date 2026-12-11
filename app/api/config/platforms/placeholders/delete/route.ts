@@ -12,7 +12,7 @@ const str = (v: unknown, max = 100) => (typeof v === 'string' ? v.trim().slice(0
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
 export async function POST(req: NextRequest) {
-  const auth = await requireApiAuthAll(['config.platforms', 'admin.predictions', 'admin.predictions.edit']);
+  const auth = await requireApiAuthAll(['config.platforms', 'config.platforms.clean', 'admin.predictions', 'admin.predictions.edit']);
   if (!auth.ok) return auth.res;
 
   const b = await req.json().catch(() => ({}));

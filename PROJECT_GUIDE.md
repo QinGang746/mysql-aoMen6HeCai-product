@@ -266,6 +266,7 @@ ON DUPLICATE KEY UPDATE
 - 数据清洗 Tab · 数据维护「计算历史连势」：按 `prediction_record` 已结算记录（命中/未命中，按 `platform_id + draw_date + id` 升序）重算所有平台的历史最长连中/连断，写回 `plat_hist_max_hit`（`最高N连`）/`plat_hist_max_miss`（`最高N断`）；无结算记录的平台保持原值。接口 `POST /api/config/platforms/recalc`（权限 `config.platforms`，写 `PLAT_RECALC` 审计）。
 - 数据清洗 Tab · 数据维护「重算历史命中」：按玩法重新判定所有已结算记录（`lib/hit.ts` 统一口径，规则见 5.8），先 dry-run 返回不一致条数，前端确认后再写库；同时处理「待开奖」且已有开奖数据的记录（此前会漏掉）。写库后自动调用历史连势重算。接口 `POST /api/config/platforms/recalc-hit`（body `{apply:false|true}`，写 `PLAT_RECALC_HIT` 审计）。2026-12-11 起支持 `{from,to,type,scope}` 范围筛选；行查询按范围，杀肖口径反推仍用全量历史。
 - 列表「历史连中 / 历史连断」表头可点击三态排序（降序 → 升序 → 默认），服务端按文案数字全局排序（跨分页），空值始终置后：`GET /api/config/platforms?sort=histHit|histMiss&dir=asc|desc`。
+- 页内 Tab 权限（2026-12-11）：`config.platforms.info`（平台信息，business，用户授权）、`config.platforms.parse`（解析方案，system）、`config.platforms.clean`（数据清洗，system）；页面只渲染已授权 Tab，接口统一 `requireApiAuthAll(['config.platforms', tabCode])`。平台详情/编辑接口 `[id]` 允许 `config.platforms.info` 或 `system.autofetch.sources.edit`（自动采集编辑数据源复用）。SQL `lottery_30-平台信息Tab权限.sql` 回填已有页面授权的 info Tab；系统 Tab 需在「系统授权」显式勾选，且用户仍需在「用户授权」拥有 `config.platforms` 页面。
 - 操作列新增「查看历史预测内容」（History 图标），复用 `components/PredictionHistoryDialog.tsx`；列表列宽已按 100% 重排并给「更新时间 / 操作」留白（原先合计 106% 导致两列拥挤）。平台名称搜索沿用顶部搜索框，按当前类型 Tab 过滤。
 - 数据清洗 Tab · 数据维护「数据清洗」：按 `predict_type + prediction_content` 重算 `prediction_record.killed_content`（大小/单双/家野/波色/各生肖玩法），先 dry-run 再确认写库；内容无法识别、预测类型与平台信息不一致的记录只统计不改。接口 `POST /api/config/platforms/clean`（`{apply:false|true}`，写 `PLAT_DATA_CLEAN` 审计，成功后失效 `signals:` 缓存）；同口径命令行 `scripts/clean_prediction_killed.mjs [--apply]`（写库前自动备份到 `backups/`）。2026-12-11 起同样支持 `{from,to,type,scope}` 范围筛选。
 - 2026-12-11 数据清洗 Tab 改为左右布局：左侧「概览 / 数据维护 / 补录与结算 / 数据检测 / 占位清理 / 同名栏目冲突」，右侧内容区。概览调用 `GET /api/config/platforms/cleanup-summary`（60s 缓存）显示总数、占位、空值、已有开奖仍待开奖、未来日期、孤儿平台、重复组合、类型不一致、停用平台历史。
@@ -384,7 +385,7 @@ ON DUPLICATE KEY UPDATE
 
 **平台地址列**（2026-12-02）：`lib/platformUrls.ts` 统一取 `platform_info.plat_web_url`（空时回退 `plat_url_display`）；`components/PlatformUrlLink.tsx` 固定 200px、右对齐、只显示 URL 尾部、hover 看完整地址、支持点击跳转。已接入：平台连势（栏目后）、平台拐点（平台·栏目后）、平台评测·反向明灯（平台·栏目后）、信号总表（操作后，仅平台栏目类信号有值）。信号总表「操作」列表头补文案，对象列右侧加 2px 黑色分隔线。
 
-**信号总表 · 栏目历史预测**（2026-12-07）：连势/拐点/明灯的平台栏目对象名可点击，打开 `components/PredictionHistoryDialog.tsx`：左侧月份目录（复用预测数据录入 `side-nav/pe-day` 时间轴样式，新→旧），右侧该月预测明细（旧→新），列 = 序号 / 时间 / 期号 / 开奖结果（特码号码-生肖-五行-波色，号码球复用挑码工具精准号码样式：号码 + 生肖·五行，按波色浅底，不再附波色文字）/ 预测内容 / 结果 / 被杀 / 最大连中 / 最大连断（截至该期的历史累计，待开奖不参与连势）；结果列截图配色黑字（命中 `#b7df8a` / 未命中 `#ffb2b2` / 待开奖 `#ffe9a8`），未命中时预测内容加灰底 `#d9d9d9`。数据接口 `GET /api/predictions/history?platformId&channel&month`，权限 `system.insights.signals` / `config.platforms` / `admin.predictions` 任一即可；`SignalRow` 新增 `platformId/platformName/channelName`。
+**信号总表 · 栏目历史预测**（2026-12-07）：连势/拐点/明灯的平台栏目对象名可点击，打开 `components/PredictionHistoryDialog.tsx`：左侧月份目录（复用预测数据录入 `side-nav/pe-day` 时间轴样式，新→旧），右侧该月预测明细（旧→新），列 = 序号 / 时间 / 期号 / 开奖结果（特码号码-生肖-五行-波色，号码球复用挑码工具精准号码样式：号码 + 生肖·五行，按波色浅底，不再附波色文字）/ 预测内容 / 结果 / 被杀 / 最大连中 / 最大连断（截至该期的历史累计，待开奖不参与连势）/ 操作；结果列截图配色黑字（命中 `#b7df8a` / 未命中 `#ffb2b2` / 待开奖 `#ffe9a8`），未命中时预测内容加灰底 `#d9d9d9`。数据接口 `GET /api/predictions/history?platformId&channel&month`，权限 `system.insights.signals` / `config.platforms` / `admin.predictions` 任一即可；`SignalRow` 新增 `platformId/platformName/channelName`。2026-12-11：占位行新增「录入」操作，小弹窗左右布局展示 URL 地址（当前平台实际地址，可点击跳转）、平台名称、栏目名称、期数（均只读），仅预测内容可输入；保存接口 `POST /api/admin/predictions/quick-entry`（需 `admin.predictions + admin.predictions.edit`），保存后重算被杀内容与命中结果，并失效信号/排行/概览缓存。平台名称/期数/URL 不允许在快捷弹窗修改，避免唯一键和开奖日期错位。
 - 拐点行的「类型」标签取平台最近一条已结算预测的 `predict_type`；`allPreds` 必须同时映射 `pt/type`，否则 `buildTurning` 回退 9肖（2026-12-07 修复）。
 - 成本测算（2026-12-10）：信号总表在「级别」前显示「测算」列，收藏方案在「序号」后显示「测算」列；可见性只由 Tab 权限 `system.decision.cost` 控制，状态按当前登录用户隔离（管理员在成本测算 Tab 可切「仅看本人/全部」，来源页仍只显示本人状态）。加入即落库（`conf_bet_calc_row`），再点取消；清理 30 天前历史按 `created_at`，普通用户仅本人、管理员/超管全部。
 
@@ -482,7 +483,7 @@ ON DUPLICATE KEY UPDATE
 
 ### 6.3 新增 SQL 迁移
 
-1. 文件名：`lottery_XX-描述.sql`（放在上级目录 `../mysql-aoMen6HeCai/2.1-DB-Init数据库SQL/` **根目录**；XX 接着现有编号；当前最新为 `lottery_29-成本测算迁移到挑码工具.sql`，新增迁移从 30 开始；执行/归档移动由用户手动处理。注意 08 历史上是预测唯一键脚本，已被 07 整合，不要复用；文件内部标题可能写旧编号，以文件名和目录实际顺序为准）。
+1. 文件名：`lottery_XX-描述.sql`（放在上级目录 `../mysql-aoMen6HeCai/2.1-DB-Init数据库SQL/` **根目录**；XX 接着现有编号；当前最新为 `lottery_30-平台信息Tab权限.sql`，新增迁移从 31 开始；执行/归档移动由用户手动处理。注意 08 历史上是预测唯一键脚本，已被 07 整合，不要复用；文件内部标题可能写旧编号，以文件名和目录实际顺序为准）。
 2. 开头 `SET NAMES utf8mb4; USE lottery;`。
 3. 幂等：`IF NOT EXISTS`、`ON DUPLICATE KEY UPDATE`、`information_schema` 检查索引/字段。
 4. 应用：`node scripts/apply_sql_file.mjs <文件名>`（文件在根目录）；归档目录里的老文件如需执行，参数用 `（人工处理）已执行的SQL/<文件名>`。
@@ -590,7 +591,7 @@ curl -i -H "Origin: http://127.0.0.1:3000" \
 6. `conf_user_account.status=3` 时登录直接拒绝；解锁要同时改回 `status=1`。
 7. 登录日志旧数据可能有 `device_type=NULL`，页面显示“未知”，不要当成异常删除。
 8. `lottery_02` 分片文件在目录里可能叫 `lottery_02-插入数据01~05...`，README/手册可能仍写 `lottery_02-01~05`；执行前先 `ls` 看实际文件名。
-9. 历史 11~15 已并入 `lottery_08`（11=登录检查，12=平台信息，13=重点推荐页内 Tab 权限 + 预测查看改名，14=预测数据操作权限，15=拆分 Excel 导入/增删改权限），不要再执行原文件；归档目录里的旧 09 / 10 / 17 也不要执行。当前已有库升级顺序：`lottery_08_菜单权限升级-登录日志-平台信息-重点推荐.sql` → `lottery_09_整合版-手机端菜单-平台排序-登录检查扩展.sql` → `lottery_10-菜单敏感级别与系统管理分组.sql` → `lottery_11-登录会话有效期设置.sql` → `lottery_12-数据雷达-全量整合.sql` → `lottery_13-系统版升级整合.sql` → `lottery_14-预测决策-全量整合.sql` → `lottery_15-操作审计扩展.sql` → `lottery_16-自动采集与数据清洗-全量整合.sql` → `lottery_17-阈值设置与平台提取器.sql` → `lottery_18-重点关注平台标签.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_21-系统版阈值默认值-整合版.sql`（含原 20 建表 + 21 默认快照）→ `lottery_26-权限细化-挑码工具与自动采集.sql` → `lottery_27-预测数据录入-操作权限.sql` → `lottery_28-成本测算.sql` → `lottery_29-成本测算迁移到挑码工具.sql`；新增迁移从 30 开始。
+9. 历史 11~15 已并入 `lottery_08`（11=登录检查，12=平台信息，13=重点推荐页内 Tab 权限 + 预测查看改名，14=预测数据操作权限，15=拆分 Excel 导入/增删改权限），不要再执行原文件；归档目录里的旧 09 / 10 / 17 也不要执行。当前已有库升级顺序：`lottery_08_菜单权限升级-登录日志-平台信息-重点推荐.sql` → `lottery_09_整合版-手机端菜单-平台排序-登录检查扩展.sql` → `lottery_10-菜单敏感级别与系统管理分组.sql` → `lottery_11-登录会话有效期设置.sql` → `lottery_12-数据雷达-全量整合.sql` → `lottery_13-系统版升级整合.sql` → `lottery_14-预测决策-全量整合.sql` → `lottery_15-操作审计扩展.sql` → `lottery_16-自动采集与数据清洗-全量整合.sql` → `lottery_17-阈值设置与平台提取器.sql` → `lottery_18-重点关注平台标签.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_19-prediction_record性能索引.sql` → `lottery_21-系统版阈值默认值-整合版.sql`（含原 20 建表 + 21 默认快照）→ `lottery_26-权限细化-挑码工具与自动采集.sql` → `lottery_27-预测数据录入-操作权限.sql` → `lottery_28-成本测算.sql` → `lottery_29-成本测算迁移到挑码工具.sql` → `lottery_30-平台信息Tab权限.sql`；新增迁移从 31 开始。
 10. `app/admin/draws` 页面还在，但菜单 `admin.draws` 已在 07 中删除，侧边栏不可见；开奖数据走 `/admin/sync`。
 11. 权限配置中“已手工保存过”的用户以 `conf_user_menu` 为准；`conf_user_menu_log` 的 `SAVE` 标记用于区分是否配置过。
 12. 平台改名会同步大量预测记录，必须事务 + 冲突检查 + 审计；不要用普通 UPDATE 裸改。
