@@ -12,7 +12,7 @@ import type { CalendarResult, MonthEndRow } from '@/lib/insights/calendar';
 import type { SmartLevel } from '@/lib/insights/signal';
 import type { NumberMeta } from '@/lib/lotteryMap';
 
-export default function CalendarPanel({ reload = 0, numberMap, apiBase = '/api/insights', until = '' }: { reload?: number; numberMap?: NumberMeta[]; apiBase?: string; until?: string }) {
+export default function CalendarPanel({ reload = 0, numberMap, apiBase = '/api/system/insights', until = '' }: { reload?: number; numberMap?: NumberMeta[]; apiBase?: string; until?: string }) {
   const { data, loading, error } = useApi<CalendarResult>(`${apiBase}/smart/calendar?r=${reload}&until=${until}`);
   const [showAll, setShowAll] = useState(false);
 

@@ -5,6 +5,7 @@ import { pool, query } from '@/lib/db';
 import { requireApiAuth } from '@/lib/auth/guard';
 import { clientIp } from '@/lib/auth/session';
 import { writeActionLog } from '@/lib/auth/actionLog';
+import { cacheInvalidate } from '@/lib/cache';
 import { addDays, localToday } from '@/lib/dates';
 
 export const runtime = 'nodejs';
@@ -110,6 +111,7 @@ export async function POST(req: NextRequest) {
     });
   } catch { /* 审计失败不影响结果 */ }
 
+  cacheInvalidate('platformCleanSummary');
   return NextResponse.json({
     ok: true, month, from: monthStart, to: end, days: dates.size,
     candidates: plats.length, missing: values.length, inserted, batch, insertedRows,

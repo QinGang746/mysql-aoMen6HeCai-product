@@ -1,26 +1,28 @@
 // 平台历史连势：按已结算记录重算每个平台的历史最长连中/连断，写回 platform_info。
 // 口径与「重点关注·平台连势」一致：按 platform_id 汇总，draw_date + id 升序连续段。
 import { pool, query } from './db';
+import { isPlaceholderContent } from './predictionValidate';
+import { computeStreakStats, type StreakItem } from './streak';
 
-export type HistRow = { pid: number | string; h: string };
+export type HistRow = { pid: number | string; h: string; c?: string | null };
 
 export function maxHitMiss(rows: HistRow[]): Map<number, { hit: number; miss: number }> {
   const out = new Map<number, { hit: number; miss: number }>();
   let i = 0;
   while (i < rows.length) {
     const pid = Number(rows[i].pid);
-    let maxHit = 0;
-    let maxMiss = 0;
-    let prev: boolean | null = null;
-    let run = 0;
+    const items: StreakItem[] = [];
     for (; i < rows.length && Number(rows[i].pid) === pid; i++) {
-      const hit = rows[i].h === '命中';
-      run = prev !== null && hit === prev ? run + 1 : 1;
-      if (hit) maxHit = Math.max(maxHit, run);
-      else maxMiss = Math.max(maxMiss, run);
-      prev = hit;
+      const r = rows[i];
+      const placeholder = isPlaceholderContent(r.c);
+      items.push({
+        hit: r.h === '命中',
+        placeholder,
+        pending: r.h === '待开奖' && !placeholder,
+      });
     }
-    out.set(pid, { hit: maxHit, miss: maxMiss });
+    const s = computeStreakStats(items);
+    out.set(pid, { hit: s.maxHit, miss: s.maxMiss });
   }
   return out;
 }
@@ -29,10 +31,10 @@ export function maxHitMiss(rows: HistRow[]): Map<number, { hit: number; miss: nu
 export async function recalcPlatformHist(): Promise<{ updated: number; total: number; noData: number; elapsedMs: number }> {
   const started = Date.now();
   const rows = await query<HistRow>(
-    `SELECT platform_id pid, hit_result h
+    `SELECT platform_id pid, hit_result h, prediction_content c
        FROM prediction_record
       WHERE deleted_at IS NULL AND platform_id IS NOT NULL
-        AND hit_result IN ('命中','未命中')
+        AND hit_result IN ('命中','未命中','待开奖')
       ORDER BY platform_id, draw_date, id`,
   );
   const stats = maxHitMiss(rows);

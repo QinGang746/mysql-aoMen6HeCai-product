@@ -32,7 +32,7 @@ function comboChipStyle(r: CompoundRow): { background: string; color: string } {
   return s ? { background: s.bg, color: s.fg } : { background: '#eef1f5', color: '#2f3a4a' };
 }
 
-export default function CompoundPanel({ reload = 0, apiBase = '/api/insights', until = '' }: { reload?: number; apiBase?: string; until?: string }) {
+export default function CompoundPanel({ reload = 0, apiBase = '/api/system/insights', until = '' }: { reload?: number; apiBase?: string; until?: string }) {
   const { data, loading, error } = useApi<Data>(`${apiBase}/smart/compound?r=${reload}&until=${until}`);
   const [combo, setCombo] = useState<string>('all');
   const [q, setQ] = useState('');

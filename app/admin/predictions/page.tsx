@@ -18,10 +18,12 @@ import { useApi } from '@/components/useApi';
 import { useAuth } from '@/components/AuthProvider';
 import { PLATFORM_TYPE_TABS, THICK as T } from '@/lib/platform';
 import { ENTRY_TYPES, CHOICE, isChoice, zodCountOf, killedOf } from '@/lib/entry';
+import { isPlaceholderContent } from '@/lib/predictionValidate';
 import { localToday } from '@/lib/dates';
 import DayNav from '@/components/DayNav';
 import { downloadCsv } from '@/lib/csv';
 import { logExport } from '@/lib/exportAudit';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 const HITS = ['待开奖', '命中', '未命中'];
 const ZODIAC = '鼠牛虎兔龙蛇马羊猴鸡狗猪';
@@ -76,6 +78,7 @@ const BLOCKS = [
 const isLast = (i: number) => i === COLS.length - 1 || COLS[i + 1].b !== COLS[i].b;
 
 export default function PredictionEntry() {
+  const confirm = useConfirm();
   const { permissions } = useAuth();
   const canEdit = permissions.includes('admin.predictions.edit');
   const canImport = permissions.includes('admin.predictions.import');
@@ -127,9 +130,14 @@ export default function PredictionEntry() {
   const today = localToday();
 
   const shown = [...rows, ...placeholders].filter((r) =>
-    (!activeType || r.predict_type === activeType) && (!hit || r.hit_result === hit) &&
+    (!activeType || r.predict_type === activeType) && (!hit || (r.hit_result === hit && (hit === '命中' || !isPlaceholderContent(r.prediction_content)))) &&
     (!kw || `${r.platform_name}${r.channel_name ?? ''}${r.prediction_content}${r.killed_content ?? ''}${r.remark ?? ''}`.includes(kw)));
-  const stat = { hit: rows.filter((r) => r.hit_result === '命中').length, miss: rows.filter((r) => r.hit_result === '未命中').length, wait: rows.filter((r) => r.hit_result === '待开奖').length };
+  const stat = {
+    hit: rows.filter((r) => r.hit_result === '命中').length,
+    miss: rows.filter((r) => r.hit_result === '未命中' && !isPlaceholderContent(r.prediction_content)).length,
+    wait: rows.filter((r) => r.hit_result === '待开奖' && !isPlaceholderContent(r.prediction_content)).length,
+    skip: rows.filter((r) => isPlaceholderContent(r.prediction_content)).length,
+  };
 
   // CSV 导出当前日期 + 分组 + 筛选后的列表（与 HTML 导出同口径）
   const exportCsv = () => {
@@ -139,7 +147,7 @@ export default function PredictionEntry() {
       ['日期', '期号', '分类', '类型', '平台', '栏目', '预测内容', '被杀', '结果', '备注', '来源'],
       real.map((r) => [
         cur, r.issue_number, r.source_sheet, typeLabel(r), r.platform_name, r.channel_name,
-        r.prediction_content, r.killed_content, r.hit_result, r.remark, r.source_file === '手工录入' ? '手工' : '导入',
+        r.prediction_content, r.killed_content, isPlaceholderContent(r.prediction_content) ? '不计' : r.hit_result, r.remark, r.source_file === '手工录入' ? '手工' : '导入',
       ]));
     logExport({ page: '/admin/predictions', title: '预测数据', format: 'csv', actionCode: 'admin.predictions.csv', scope: `${cur} · ${groupLabel}`, rows: real.length });
   };
@@ -148,7 +156,7 @@ export default function PredictionEntry() {
   const fillDefaults = async () => {
     if (filling) return;
     const n = placeholders.length;
-    if (!window.confirm(`给 ${cur}（${groupLabel}）未录入的平台补默认值「不确定」${n ? `（当前占位 ${n} 个）` : ''}？
+    if (!await confirm(`给 ${cur}（${groupLabel}）未录入的平台补默认值「不确定」${n ? `（当前占位 ${n} 个）` : ''}？
 补录后可点「更新结果」结算命中状态。`)) return;
     setFilling(true);
     try {
@@ -169,7 +177,7 @@ export default function PredictionEntry() {
 
   const updateResults = async () => {
     if (updating) return;
-    if (!window.confirm(`按开奖数据重算 ${cur} 的预测结果（含待开奖 → 命中/未命中）？`)) return;
+    if (!await confirm(`按开奖数据重算 ${cur} 的预测结果（含待开奖 → 命中/未命中）？`)) return;
     setUpdating(true);
     try {
       const r = await fetch('/api/predictions/recalc', {
@@ -264,9 +272,15 @@ export default function PredictionEntry() {
             if (Number.isInteger(pid) && pid > 0) setHist({ platformId: pid, platformName: r.platform_name, channelName: r.channel_name });
           }}>{r.channel_name}</button>
       ) : '—', { ...st, textAlign: 'left' }];
-      case 'content': return [r.placeholder ? <span style={{ color: '#9aa5b1', fontStyle: 'italic' }}>未录入</span> : r.prediction_content, { ...st, letterSpacing: 1, fontSize: 12, background: r.hit_result === '未命中' ? GRAY : undefined }];
+      case 'content': {
+        const skip = !r.placeholder && isPlaceholderContent(r.prediction_content);
+        return [r.placeholder ? <span style={{ color: '#9aa5b1', fontStyle: 'italic' }}>未录入</span> : skip ? <span style={{ color: '#9aa5b1', fontStyle: 'italic' }}>{r.prediction_content}</span> : r.prediction_content, { ...st, letterSpacing: 1, fontSize: 12, background: !skip && r.hit_result === '未命中' ? GRAY : undefined }];
+      }
       case 'killed': return [r.killed_content, { ...st, fontSize: 12 }];
-      case 'hit': return [r.hit_result, { ...st, fontSize: 12, background: HIT_BG[r.hit_result], color: HIT_FG[r.hit_result] }];
+      case 'hit': {
+        const skip = !r.placeholder && isPlaceholderContent(r.prediction_content);
+        return [skip ? '不计' : r.hit_result, { ...st, fontSize: 12, background: skip ? '#f1f3f7' : HIT_BG[r.hit_result], color: skip ? '#6b7788' : HIT_FG[r.hit_result] }];
+      }
       case 'remark': return [r.remark, { ...st, textAlign: 'left' }];
       case 'src': return [r.placeholder ? '占位' : (r.source_file === '手工录入' ? '手工' : '导入'), { ...st, color: '#6b7788' }];
       default: return [
@@ -363,7 +377,7 @@ export default function PredictionEntry() {
           <DayNav data={data} date={date} openYm={openYm} today={today} onPick={go} onToggle={setOpenYm} />
           <div className="side-body pe-body" style={{ opacity: loading ? 0.5 : 1, transition: 'opacity .15s' }}>
             <div className="pf-hint" style={{ margin: '0 0 8px' }}>
-              {cur}（{groupLabel}）：共 {rows.length} 条（命中 {stat.hit} · 未命中 {stat.miss} · 待开奖 {stat.wait}）{placeholders.length ? ` · 占位 ${placeholders.length} 条` : ''}，当前显示 {shown.length} 条。
+              {cur}（{groupLabel}）：共 {rows.length} 条（命中 {stat.hit} · 未命中 {stat.miss} · 待开奖 {stat.wait}{stat.skip ? ` · 不计 ${stat.skip}` : ''}）{placeholders.length ? ` · 占位 ${placeholders.length} 条` : ''}，当前显示 {shown.length} 条。
               {!data.hasDraw && rows.length > 0 && ' 该日期开奖库暂无开奖结果。'}
             </div>
             <div className="pf-scroll pe-scroll">

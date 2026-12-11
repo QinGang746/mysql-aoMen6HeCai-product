@@ -74,23 +74,23 @@ export function repeatStats(draws: SpecialDraw[]) {
   };
 }
 
-// 渠道连势：seq 为按时间升序的 命中(true)/未命中(false)
-export function streakOf(seq: boolean[]) {
-  let curLen = 0;
-  let curHit: boolean | null = null;
-  if (seq.length) {
-    curHit = seq[seq.length - 1];
-    for (let i = seq.length - 1; i >= 0 && seq[i] === curHit; i--) curLen++;
+// 渠道连势：seq 为按时间升序的 命中(true)/未命中(false)；null = 占位/未结算。
+// 占位中断连中；连断忽略占位，继续按真实未命中累计。
+export function streakOf(seq: (boolean | null)[]) {
+  let maxHit = 0, maxMiss = 0, hitRun = 0, missRun = 0;
+  for (const v of seq) {
+    if (v === null) { hitRun = 0; continue; }
+    if (v) { missRun = 0; hitRun++; if (hitRun > maxHit) maxHit = hitRun; }
+    else { hitRun = 0; missRun++; if (missRun > maxMiss) maxMiss = missRun; }
   }
-  let maxHit = 0, maxMiss = 0, r = 0;
-  for (let i = 0; i < seq.length; i++) {
-    r = i > 0 && seq[i] === seq[i - 1] ? r + 1 : 1;
-    if (seq[i]) maxHit = Math.max(maxHit, r); else maxMiss = Math.max(maxMiss, r);
-  }
-  // 是否上车：与生肖提取器一致——前 7 期全中=开车中；最近连续未中=N断；否则不统计
-  const last7 = seq.slice(-7);
-  const ride = !seq.length ? '不统计'
+  const currentStatus = hitRun > 0 ? 'hit' : missRun > 0 ? 'miss' : 'none';
+  const curLen = currentStatus === 'hit' ? hitRun : currentStatus === 'miss' ? missRun : 0;
+  const curHit: boolean | null = currentStatus === 'none' ? null : currentStatus === 'hit';
+  // 是否上车：只看真实预测（占位/未结算不参与「前7期全中」）
+  const real = seq.filter((v): v is boolean => v !== null);
+  const last7 = real.slice(-7);
+  const ride = !real.length ? '不统计'
     : last7.length >= 7 && last7.every(Boolean) ? '开车中'
     : curHit === false ? `${curLen}断` : '不统计';
-  return { curLen, curHit, maxHit, maxMiss, ride, n: seq.length };
+  return { curLen, curHit, maxHit, maxMiss, ride, n: real.length };
 }

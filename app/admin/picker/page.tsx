@@ -21,6 +21,7 @@ import { SOFT_HEX } from '@/lib/util';
 import { lunarYearOf } from '@/lib/lotteryMap';
 import { localToday } from '@/lib/dates';
 import { copyText } from '@/lib/clipboard';
+import { useConfirm } from '@/components/ConfirmProvider';
 import {
   EMPTY_PICK_CONDITIONS, conditionSummary, countConditions, coverageOf, filterPickAny, filterPickNumbers, numbersText,
   parseNumberText, type PickConditions, type PickNumber,
@@ -76,6 +77,7 @@ function Ball({ n }: { n: PickNumber }) {
 }
 
 export default function PickerPage() {
+  const confirm = useConfirm();
   const { permissions } = useAuth();
   const canSchemes = permissions.includes('admin.picker.schemes');
   // 默认选中今天所属的农历年（春节前会落到上一农历年）
@@ -184,7 +186,7 @@ export default function PickerPage() {
     if (!selSchemes.length) { setSnack('请先勾选要删除的方案'); return; }
     const ownIds = selSchemes.filter((id) => schemes.find((s) => s.id === id)?.isOwner);
     if (!ownIds.length) { setSnack('共享方案只有创建者可以删除'); return; }
-    if (!window.confirm(`删除选中的 ${ownIds.length} 个自己的方案？${ownIds.length < selSchemes.length ? '（共享方案已跳过）' : ''}删除后不可恢复。`)) return;
+    if (!await confirm(`删除选中的 ${ownIds.length} 个自己的方案？${ownIds.length < selSchemes.length ? '（共享方案已跳过）' : ''}删除后不可恢复。`, { danger: true })) return;
     setBulkDeleting(true);
     try {
       const r = await fetch('/api/admin/picker/schemes/bulk', {
@@ -226,7 +228,7 @@ export default function PickerPage() {
   };
 
   const deleteScheme = async (s: Scheme) => {
-    if (!window.confirm(`删除方案「${s.name}」？删除后不可恢复。`)) return;
+    if (!await confirm(`删除方案「${s.name}」？删除后不可恢复。`, { danger: true })) return;
     try {
       const r = await fetch(`/api/admin/picker/schemes/${s.id}`, { method: 'DELETE' });
       const d = await r.json().catch(() => ({}));

@@ -33,6 +33,7 @@ const PATTERN_DEFAULTS = {
 };
 const STREAK_TYPE_DEFAULTS = Object.fromEntries([
   ['9肖', 15, 3], ['8肖', 18, 4], ['7肖', 20, 5], ['6肖', 22, 6], ['4肖', 25, 8],
+  ['大小', 9, 6], ['单双', 9, 6], ['波色', 10, 6], ['家野', 8, 6],
 ].map(([t, hit, miss]) => [t, { hit, miss, enabled: true }]));
 const BOUNDS = JSON.stringify({ low: { watch: 90, high: 130 }, standard: { watch: 75, high: 110 }, high: { watch: 50, high: 100 } });
 

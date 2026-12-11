@@ -7,7 +7,7 @@ export async function GET(req: Request) {
     const auth = await requireApiAuth(['dashboard.home', 'platform.rank']);
     if (!auth.ok) return auth.res;
     const type = new URL(req.url).searchParams.get('type');
-    const where = ["deleted_at IS NULL", "hit_result IN ('命中','未命中')"];
+    const where = ["deleted_at IS NULL", "hit_result IN ('命中','未命中')", "prediction_content NOT IN ('不确定','不明确')"];
     const params: any[] = [];
     if (type) { where.push('predict_type = ?'); params.push(type); }
     const rows = await query(

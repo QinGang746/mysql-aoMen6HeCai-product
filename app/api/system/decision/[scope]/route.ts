@@ -43,7 +43,7 @@ async function loadPredsAll(u: Until): Promise<PredRow[]> {
             killed_content killed, hit_result h
        FROM prediction_record
       WHERE deleted_at IS NULL AND platform_id IS NOT NULL
-        AND hit_result IN ('命中','未命中') ${u.sql}
+        AND hit_result IN ('命中','未命中','待开奖') ${u.sql}
       ORDER BY draw_date, id`,
     u.args,
   );
@@ -58,7 +58,7 @@ async function loadPredAgg(u: Until, types?: string[]): Promise<PredAggRow[]> {
               COUNT(*) n, SUM(hit_result = '命中') hits
          FROM prediction_record FORCE INDEX (idx_hit_agg)
         WHERE deleted_at IS NULL AND platform_id IS NOT NULL
-          AND hit_result IN ('命中','未命中') ${u.sql}${typeSql}
+          AND hit_result IN ('命中','未命中') AND prediction_content NOT IN ('不确定','不明确') ${u.sql}${typeSql}
         GROUP BY platform_id, platform_name, channel_name, predict_type`,
       types?.length ? [...u.args, types] : u.args,
     );

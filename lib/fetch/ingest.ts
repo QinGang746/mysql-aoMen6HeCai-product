@@ -214,7 +214,8 @@ export async function settlePendingRecords(): Promise<number> {
               d.special_zodiac z, d.special_number n, d.special_color col, d.special_wuxing wx
          FROM prediction_record p
          JOIN draw_history d ON d.draw_year = p.draw_year AND d.issue_number = p.issue_number AND d.status = 1
-        WHERE p.hit_result = '待开奖' AND p.deleted_at IS NULL`,
+        WHERE p.hit_result = '待开奖' AND p.deleted_at IS NULL
+          AND p.prediction_content NOT IN ('不确定','不明确')`,
     );
     // 部分平台把「杀 N 肖」登记成普通 N肖（如 独家·精杀四肖）：用其已结算历史反推是否杀肖，
     // 命中主要发生在「特肖不在内容里」→ 视为杀肖口径；样本不足时按普通跟随处理。
@@ -226,6 +227,7 @@ export async function settlePendingRecords(): Promise<number> {
          FROM prediction_record p
          JOIN draw_history d ON d.draw_year = p.draw_year AND d.issue_number = p.issue_number AND d.status = 1
         WHERE p.deleted_at IS NULL AND p.hit_result IN ('命中','未命中')
+          AND p.prediction_content NOT IN ('不确定','不明确')
           AND p.predict_type IN ('9肖','8肖','7肖','6肖','4肖')
         GROUP BY p.platform_id, p.predict_type`,
     );

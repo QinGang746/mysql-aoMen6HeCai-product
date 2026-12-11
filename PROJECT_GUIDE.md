@@ -1,7 +1,7 @@
 # 澳门六合彩数据看板 · AI 开发必读（PROJECT_GUIDE）
 
 > 适用目录：`E:\qgTest_ClaudeCode\mysql-aoMen6HeCai-product`
-> 最后更新：2026-12-01（本次增量核实见 0.1）
+> 最后更新：2026-12-11（本次增量核实见 0.1）
 > 用途：换 AI 模型/新会话接手时，先读这份文档，避免踩项目约定和历史坑。
 
 ---
@@ -10,7 +10,18 @@
 
 这是一个 **仅本地测试使用** 的「新澳门六合彩」模拟数据看板：Next.js 全栈单体，直连 MySQL `lottery` 库；包含开奖历史、走势/频率/遗漏分析、平台预测、开奖同步、预测 Excel 导入、登录检查、平台信息、用户与菜单权限。
 
-不是 git 仓库；不要依赖 git 历史。改代码前先读本文件。
+是 git 仓库（3 个提交起步）；不要依赖 git 历史描述业务细节。改代码前先读本文件。
+
+### 0.1 2026-12-11 核实的关键增量
+
+> 本节是 12-01 之后的实际变化。下文旧章节若与本条冲突，以本节和数据库实际状态为准。
+
+- **业务版「重点关注」已下线（lottery_29 已执行）**：`overview.insights` 及 11 行菜单全部 `status=0` 停用；`conf_insight_rule` 已清空（18 行）；`insight_sensitivity / insight_grade_bounds` KV 已删；页面 `/insights` 重定向到 `/system/insights`；`app/api/insights/*` 路由已删除；`components/insights/*Panel` 仍共用（默认 `apiBase='/api/system/insights'`）。**阈值只剩系统版一套：`conf_insight_rule_sys` + `sys_insight_*` KV。** 备份在 `backups/insights-biz-offline-backup-2026-12-11.json`（菜单 11 行 + 授权 25 行 + 规则 18 行 + KV 2 条，可整表回滚）。
+- **体验改造批次1（2026-12-11，无 DB 变更）**：① 统一确认弹窗 `components/ConfirmProvider.tsx`（挂根布局，`useConfirm()` 返回 `(text, opts?) => Promise<boolean>`，与 `window.confirm` 同构），**全部 22 处原生 `window.confirm` 已替换**（8 个文件），删除/清理类带红色危险确认（`{ danger: true }`）；新页面**不要再用 `window.confirm`**，一律 `const confirm = useConfirm(); await confirm('文案', { danger: true })`。② 新增全局路由边界 `app/error.tsx`（可重试+错误详情）、`app/loading.tsx`（Suspense 兜底）、`app/not-found.tsx`。③ `components/useApi.ts` catch 区分网络失败（`fetch failed` → 「网络请求失败：请检查网络或稍后重试」）与其它异常。
+- **平台信息页拆分（2026-12-11，纯重构行为不变）**：`app/config/platforms/page.tsx` 从 2093 行减到 662 行，拆出 `InfoTab.tsx`（322 行，平台信息列表 Tab，自带 useApi 查询与 toggleFocus/toggleHistSort）与 `CleanTab.tsx`（1286 行，数据清洗 Tab，全部清洗 state/函数/JSX 自含）。父级 page.tsx 保留：页级 Tab 切换、编辑/补录弹窗（predEdit 状态 + savePredEdit/deletePredEdit）、EditPlatformDialog、Snackbar。**联动方式**：CleanTab 的 `openPredEdit` 走 props（弹窗在父级）；保存/删除成功后父级 `cleanRefresh++` → CleanTab `refreshKey` 变化重载概览；CleanTab 写库后 `onRefreshMain()` → 父级 `tick++` 刷新主列表。本地 CellChip（浅色小标签）为 InfoTab/CleanTab 共用。
+- **监控中心 / 推荐账本已整体移除（2026-12-11，用户决策）**：曾按 lottery_30/31 建过 `conf_monitor_event`、`conf_reco_run/item`、`conf_report` 表与 `system.monitor`/`system.reco` 菜单及 monitor_* KV，当日内全部撤销（表已 DROP、菜单/KV 已删、SQL 文件已移除、代码目录 `app/api/system/{monitor,reco}`、`app/system/{monitor,reco}`、`lib/{monitor,notify,reco}.ts` 已删）。遗留可复用的经验：mysql2 会把 JSON 列自动解析成对象（读 JSON 列不要再 `JSON.parse`）；`lib/notify.ts` 的企业微信 Webhook 发送实现如需重建可从 git 历史（提交前的会话记录）找回。
+- **SQL 编号**：当前最新 `lottery_29-业务版重点关注下线与阈值清理.sql`（根目录）；**新增迁移从 30 起**。
+- 本地库 12-11 实测：draw_history 最新 2026-12-10；`prediction_record` 未删除 63824；占位 2108；挂起 250；结算滞后（已开奖仍待开奖）1240 条。
 
 ### 0.1 2026-12-01 核实的关键增量
 
@@ -252,11 +263,14 @@ ON DUPLICATE KEY UPDATE
 - 编辑弹窗使用左标签 + 右输入的表单布局（≤600px 上下排列），输入框 32px 高、文字黑色。
 - 重点推荐「是否上车」表格新增「序号」列（`plat_sort_no`）；序号、风险等级、历史连中、历史连断支持点击三态排序（升序 → 降序 → 默认）。
 - 平台改名同步规则见 4.3。
-- 顶部「计算历史连势」：按 `prediction_record` 已结算记录（命中/未命中，按 `platform_id + draw_date + id` 升序）重算所有平台的历史最长连中/连断，写回 `plat_hist_max_hit`（`最高N连`）/`plat_hist_max_miss`（`最高N断`）；无结算记录的平台保持原值。接口 `POST /api/config/platforms/recalc`（权限 `config.platforms`，写 `PLAT_RECALC` 审计）。
-- 顶部「重算历史命中」：按玩法重新判定所有已结算记录（`lib/hit.ts` 统一口径，规则见 5.8），先 dry-run 返回不一致条数，前端确认后再写库；同时处理「待开奖」且已有开奖数据的记录（此前会漏掉）。写库后自动调用历史连势重算。接口 `POST /api/config/platforms/recalc-hit`（body `{apply:false|true}`，写 `PLAT_RECALC_HIT` 审计）。
+- 数据清洗 Tab · 数据维护「计算历史连势」：按 `prediction_record` 已结算记录（命中/未命中，按 `platform_id + draw_date + id` 升序）重算所有平台的历史最长连中/连断，写回 `plat_hist_max_hit`（`最高N连`）/`plat_hist_max_miss`（`最高N断`）；无结算记录的平台保持原值。接口 `POST /api/config/platforms/recalc`（权限 `config.platforms`，写 `PLAT_RECALC` 审计）。
+- 数据清洗 Tab · 数据维护「重算历史命中」：按玩法重新判定所有已结算记录（`lib/hit.ts` 统一口径，规则见 5.8），先 dry-run 返回不一致条数，前端确认后再写库；同时处理「待开奖」且已有开奖数据的记录（此前会漏掉）。写库后自动调用历史连势重算。接口 `POST /api/config/platforms/recalc-hit`（body `{apply:false|true}`，写 `PLAT_RECALC_HIT` 审计）。2026-12-11 起支持 `{from,to,type,scope}` 范围筛选；行查询按范围，杀肖口径反推仍用全量历史。
 - 列表「历史连中 / 历史连断」表头可点击三态排序（降序 → 升序 → 默认），服务端按文案数字全局排序（跨分页），空值始终置后：`GET /api/config/platforms?sort=histHit|histMiss&dir=asc|desc`。
 - 操作列新增「查看历史预测内容」（History 图标），复用 `components/PredictionHistoryDialog.tsx`；列表列宽已按 100% 重排并给「更新时间 / 操作」留白（原先合计 106% 导致两列拥挤）。平台名称搜索沿用顶部搜索框，按当前类型 Tab 过滤。
-- 顶部「数据清洗」：按 `predict_type + prediction_content` 重算 `prediction_record.killed_content`（大小/单双/家野/波色/各生肖玩法），先 dry-run 再确认写库；内容无法识别、预测类型与平台信息不一致的记录只统计不改。接口 `POST /api/config/platforms/clean`（`{apply:false|true}`，写 `PLAT_DATA_CLEAN` 审计，成功后失效 `signals:` 缓存）；同口径命令行 `scripts/clean_prediction_killed.mjs [--apply]`（写库前自动备份到 `backups/`）。
+- 数据清洗 Tab · 数据维护「数据清洗」：按 `predict_type + prediction_content` 重算 `prediction_record.killed_content`（大小/单双/家野/波色/各生肖玩法），先 dry-run 再确认写库；内容无法识别、预测类型与平台信息不一致的记录只统计不改。接口 `POST /api/config/platforms/clean`（`{apply:false|true}`，写 `PLAT_DATA_CLEAN` 审计，成功后失效 `signals:` 缓存）；同口径命令行 `scripts/clean_prediction_killed.mjs [--apply]`（写库前自动备份到 `backups/`）。2026-12-11 起同样支持 `{from,to,type,scope}` 范围筛选。
+- 2026-12-11 数据清洗 Tab 改为左右布局：左侧「概览 / 数据维护 / 补录与结算 / 数据检测 / 占位清理 / 同名栏目冲突」，右侧内容区。概览调用 `GET /api/config/platforms/cleanup-summary`（60s 缓存）显示总数、占位、空值、已有开奖仍待开奖、未来日期、孤儿平台、重复组合、类型不一致、停用平台历史。
+- 占位清理：`POST /api/config/platforms/placeholders` 分页查询 `不确定/不明确`（日期/类型/范围/关键字筛选）；`POST /api/config/platforms/placeholders/delete` 支持按 ids 或按筛选条件批量软删除（需 `config.platforms + admin.predictions + admin.predictions.edit`，body 必须 `confirm:true`，最多 10000 条/次）。数据检测、补录列表支持勾选后调用 `DELETE /api/admin/predictions?ids=...` 批量软删除；编辑弹窗增加单条删除。
+- 占位值在页面统一显示「不计」；`数据清洗/重算命中/更新结果` 均跳过占位（见 5.5 占位口径说明）。
 
 ### 5.5 重点关注 / 数据雷达
 
@@ -268,6 +282,7 @@ ON DUPLICATE KEY UPDATE
 - 遗漏口径：`当前遗漏` = 截至最新一期连续未开出的期数；`平均遗漏` 只统计两次出现之间的完整间隔（不含开头和当前段）；`最大遗漏` 含开头/间隔/当前段；`历史分位` = 历史遗漏段中不超过当前值的比例。
 - 状态：达到阈值 = `hit`（强提醒/提醒），未达阈值但达到阈值 75%、当前/平均 ≥ 1.8 或历史分位 ≥ 90% = `watch`（关注中）；其余不进入默认列表，可点「显示全部值」查看。
 - 平台连势：按 `platform_id` 聚合；当前连势要求最近一条结算记录日期 = 最新开奖日；`平均连中/连断` 排除当前未结束段；当前库内阈值 20 连中、4 连断（内置兜底 25/4）。
+- 「不确定 / 不明确」是补录占位值，不是真实预测。命中率、平台排行、预测历史等真实预测统计排除占位；**连中把占位视为非命中（会中断连中）**，**连断忽略占位（不计数、也不中断，只看真实未命中）**。页面占位行结果显示「不计」。自动结算与「更新结果」也跳过占位，不再把它刷成未命中。历史库里旧的占位 `hit_result` 可能仍是未命中，但计算层已按上述口径处理；平台信息页的「历史连中/历史连断」需点一次「计算历史连势」刷新存储值。
 - 页面右侧「回本测算」只做数学模拟：`单注 =（累计亏损 + 目标盈利）÷ 净赚倍数`；赔率口径可选含本金/不含本金；不同玩法赔率不同，不能直接套用同一赔率。
 - 接口：`GET /api/insights`（页面权限）；`GET/PUT /api/insights/rules`（需 `overview.insights.settings`，PUT 事务批量更新）。
 - 菜单属于 `business`；未手工配置过权限的普通用户会因「总览」分组默认可见而自动拥有，已手工保存过权限的账号（包括管理员）需要在「权限配置」中手动勾选 `overview.insights` 和导出 action。
@@ -285,6 +300,7 @@ ON DUPLICATE KEY UPDATE
 ---
 
 - 平台预测「全部」Tab 传 `all=1`：后端取消来源 sheet 过滤，跨全部来源展示平台栏目；日期统计（预测录入/生肖提取器）统一 `allSheets: true`，与自动采集手动采集的日期条数口径一致。
+- 平台预测（按月）除 `draw_history` 的行外，会按 `prediction_record` 的日期/期号补「未开奖占位行」：今天及尚未开奖的预测也会展示，开奖列留空、结果列显示「待开奖」；见 `app/api/platform/monthly/route.ts`。
 
 ### 5.7 平台提取器
 
@@ -394,7 +410,7 @@ ON DUPLICATE KEY UPDATE
 |---|---|---|
 | omission | 号码/生肖/波色/头数/尾数/五行/大小/单双 | 30 期（全部） |
 | streak | 全局兜底连中 / 连断 | 25 / 4 |
-| streak.type | 9肖 15/3 · 8肖 18/4 · 7肖 20/5 · 6肖 22/6 · 4肖 25/8 | 按类型生效 |
+| streak.type | 9肖 15/3 · 8肖 18/4 · 7肖 20/5 · 6肖 22/6 · 4肖 25/8 · 大小 9/6 · 单双 9/6 · 波色 10/6 · 家野 8/6 | 按类型生效 |
 | consensus | 极热 / 极冷 | 88% / 60% |
 | turning | 胜率火热 / 断崖 | 20 / 20 百分点 |
 | compound | 二元组合 | 30 期 |
@@ -410,6 +426,7 @@ ON DUPLICATE KEY UPDATE
 > 1. 已修复：阈值设置保存曾因 `sys_pattern_rules` 合并 JSON 325 字符 > `setting_value varchar(255)` 而整笔回滚，表现为“保存不生效 + 弹窗不关”。现改为逐键 `sys_pattern_rule.<key>` 存储，旧合并 JSON 仅作兼容读取；`contrarian.minN` 改为以 `conf_insight_rule_sys` 为准并同步 KV。
 > 2. 仍存在：阈值设置弹窗的 `RULE_GROUP_ORDER` 未包含 `calendar`，所以 `calendar.position`（日历效应·位置遗漏，库内 15 期）不会出现在设置卡片里；要改只能走接口/库。补 UI 时把 calendar 加进分组顺序和 `RULE_GROUP_META` 即可。
 > 3. 派系分歧 `consensus.divergence` 已从系统版/业务版计算与阈值读取中下线；库内历史行保留但被过滤，不再展示/参与计算。
+> 4. 已修复（2026-12-10）：`buildStreakSignals` 曾用 `streak.type.${predict_type}`（如 `streak.type.9肖`）查规则，而规则键是 `streak.type.9x/size/parity/color/jiaye`，导致按类型阈值一直未生效、全部回退全局 20/4。现统一经 `STREAK_TYPE_KEYS` 映射，并补了大小/单双/波色/家野阈值。
 
 ### 5.10 平台优劣、平台标签与菜单结构
 

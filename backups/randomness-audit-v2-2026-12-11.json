@@ -1,0 +1,425 @@
+{
+  "generated_at": "2026-12-11T06:42:49.701Z",
+  "data": {
+    "draws": 2459,
+    "settledPreds": 61716,
+    "range": [
+      "2020-03-07",
+      "2026-12-10"
+    ]
+  },
+  "mapSanity": [
+    {
+      "year": 2020,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "鼠"
+      ]
+    },
+    {
+      "year": 2021,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "牛"
+      ]
+    },
+    {
+      "year": 2022,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "虎"
+      ]
+    },
+    {
+      "year": 2023,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "兔"
+      ]
+    },
+    {
+      "year": 2024,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "龙"
+      ]
+    },
+    {
+      "year": 2025,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "蛇"
+      ]
+    },
+    {
+      "year": 2026,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "马"
+      ]
+    },
+    {
+      "year": 2027,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "羊"
+      ]
+    },
+    {
+      "year": 2028,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "猴"
+      ]
+    },
+    {
+      "year": 2029,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "鸡"
+      ]
+    },
+    {
+      "year": 2030,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "狗"
+      ]
+    },
+    {
+      "year": 2031,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "猪"
+      ]
+    },
+    {
+      "year": 2032,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "鼠"
+      ]
+    },
+    {
+      "year": 2033,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "牛"
+      ]
+    },
+    {
+      "year": 2034,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "虎"
+      ]
+    },
+    {
+      "year": 2035,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "兔"
+      ]
+    },
+    {
+      "year": 2036,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "龙"
+      ]
+    },
+    {
+      "year": 2037,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "蛇"
+      ]
+    },
+    {
+      "year": 2038,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "马"
+      ]
+    },
+    {
+      "year": 2039,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "羊"
+      ]
+    },
+    {
+      "year": 2040,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "猴"
+      ]
+    },
+    {
+      "year": 2041,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "鸡"
+      ]
+    },
+    {
+      "year": 2042,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "狗"
+      ]
+    },
+    {
+      "year": 2043,
+      "zodiacs": 12,
+      "total": 49,
+      "fiveCode": [
+        "猪"
+      ]
+    }
+  ],
+  "contentStats": {
+    "4肖": {
+      "rows": 8817,
+      "distinctZodiacCounts": {
+        "3": 1,
+        "4": 8816
+      }
+    },
+    "6肖": {
+      "rows": 7275,
+      "distinctZodiacCounts": {
+        "5": 5,
+        "6": 7269,
+        "7": 1
+      }
+    },
+    "9肖": {
+      "rows": 23465,
+      "distinctZodiacCounts": {
+        "8": 21,
+        "9": 23444
+      }
+    },
+    "2肖": {
+      "rows": 484,
+      "distinctZodiacCounts": {
+        "2": 484
+      }
+    }
+  },
+  "typeResults": {
+    "4肖": {
+      "n": 8817,
+      "clusters": 151,
+      "observedRate": 0.3570375411137575,
+      "expectedRate": 0.3332546356412385,
+      "diff": 209.69387755120033,
+      "p": 0.45188702824293925
+    },
+    "6肖": {
+      "n": 7275,
+      "clusters": 78,
+      "observedRate": 0.516701030927835,
+      "expectedRate": 0.4997489305000349,
+      "diff": 123.32653061224619,
+      "p": 0.5058735316170957
+    },
+    "7肖": {
+      "n": 6984,
+      "clusters": 28,
+      "observedRate": 0.6009450171821306,
+      "expectedRate": 0.582938845641368,
+      "diff": 125.75510204068587,
+      "p": 0.5026243439140214
+    },
+    "8肖": {
+      "n": 4549,
+      "clusters": 18,
+      "observedRate": 0.6722356561881733,
+      "expectedRate": 0.6666098402429987,
+      "diff": 25.591836734598473,
+      "p": 0.5071232191952012
+    },
+    "9肖": {
+      "n": 23465,
+      "clusters": 88,
+      "observedRate": 0.760153419987215,
+      "expectedRate": 0.7496897246005544,
+      "diff": 245.5306122479924,
+      "p": 0.5026243439140214
+    },
+    "2肖": {
+      "n": 484,
+      "clusters": 2,
+      "observedRate": 0.8243801652892562,
+      "expectedRate": 0.8331927812447248,
+      "diff": -4.265306122446816,
+      "p": 0.7520619845038741
+    }
+  },
+  "tests": [
+    {
+      "name": "A1 color lag-1 transition independence",
+      "stat": 6.1116,
+      "df": 4,
+      "p": 0.19096853,
+      "note": "3x3 transition matrix"
+    },
+    {
+      "name": "A2 size lag-1 transition independence",
+      "stat": 0.6023,
+      "df": 1,
+      "p": 0.43768987,
+      "note": "2x2 transition matrix"
+    },
+    {
+      "name": "A3 parity lag-1 transition independence",
+      "stat": 0.317,
+      "df": 1,
+      "p": 0.57340217,
+      "note": "2x2 transition matrix"
+    },
+    {
+      "name": "A4 zodiac lag-1 transition independence",
+      "stat": 85.7877,
+      "df": 121,
+      "p": 0.99354204,
+      "note": "12x12 transition matrix (df=121)"
+    },
+    {
+      "name": "B1 4肖 observed vs exact expected (cluster bootstrap)",
+      "stat": 209.6939,
+      "df": null,
+      "p": 0.45188703,
+      "note": "obs=35.70% exp=33.33% n=8817 clusterP=151"
+    },
+    {
+      "name": "B1 6肖 observed vs exact expected (cluster bootstrap)",
+      "stat": 123.3265,
+      "df": null,
+      "p": 0.50587353,
+      "note": "obs=51.67% exp=49.97% n=7275 clusterP=78"
+    },
+    {
+      "name": "B1 7肖 observed vs exact expected (cluster bootstrap)",
+      "stat": 125.7551,
+      "df": null,
+      "p": 0.50262434,
+      "note": "obs=60.09% exp=58.29% n=6984 clusterP=28"
+    },
+    {
+      "name": "B1 8肖 observed vs exact expected (cluster bootstrap)",
+      "stat": 25.5918,
+      "df": null,
+      "p": 0.50712322,
+      "note": "obs=67.22% exp=66.66% n=4549 clusterP=18"
+    },
+    {
+      "name": "B1 9肖 observed vs exact expected (cluster bootstrap)",
+      "stat": 245.5306,
+      "df": null,
+      "p": 0.50262434,
+      "note": "obs=76.02% exp=74.97% n=23465 clusterP=88"
+    },
+    {
+      "name": "B1 2肖 observed vs exact expected (cluster bootstrap)",
+      "stat": -4.2653,
+      "df": null,
+      "p": 0.75206198,
+      "note": "obs=82.44% exp=83.32% n=484 clusterP=2"
+    },
+    {
+      "name": "B2 platform excess(first half) vs excess(second half)",
+      "stat": 0.3695,
+      "df": null,
+      "p": 0.00000564,
+      "note": "r=0.3695, platforms=140（正相关=平台超额可延续）"
+    },
+    {
+      "name": "B2b top10% platforms share of first-half excess",
+      "stat": 0.8315,
+      "df": null,
+      "p": null,
+      "note": "top10%=199.3 of total=239.7（若≈10%说明无集中）"
+    },
+    {
+      "name": "C1 consensus Top-1 observed vs exact expected (permutation)",
+      "stat": 11.7347,
+      "df": null,
+      "p": 0.05818836,
+      "note": "obs=11.47% exp=8.34% n=375"
+    },
+    {
+      "name": "C2 consensus Top-1 time stability",
+      "stat": -2.9184,
+      "df": null,
+      "p": null,
+      "note": "earlyExcess=7.3 (n=225) lateExcess=4.4 (n=150)"
+    },
+    {
+      "name": "C1 consensus Top-2 observed vs exact expected (permutation)",
+      "stat": 19.7143,
+      "df": null,
+      "p": 0.02019596,
+      "note": "obs=21.87% exp=16.61% n=375"
+    },
+    {
+      "name": "C2 consensus Top-2 time stability",
+      "stat": -1.7959,
+      "df": null,
+      "p": null,
+      "note": "earlyExcess=10.8 (n=225) lateExcess=9.0 (n=150)"
+    },
+    {
+      "name": "C1 consensus Top-3 observed vs exact expected (permutation)",
+      "stat": 20.5918,
+      "df": null,
+      "p": 0.02839432,
+      "note": "obs=30.40% exp=24.91% n=375"
+    },
+    {
+      "name": "C2 consensus Top-3 time stability",
+      "stat": -1.6531,
+      "df": null,
+      "p": null,
+      "note": "earlyExcess=11.1 (n=225) lateExcess=9.5 (n=150)"
+    },
+    {
+      "name": "D1 2肖 per-platform hit rate (kill≈83%, follow≈17%)",
+      "stat": null,
+      "df": null,
+      "p": null,
+      "note": "抓码王:83%(n=247) 金牛版:81%(n=237)"
+    }
+  ],
+  "fdr": {
+    "tested": 14,
+    "pass": 1,
+    "bonferroni": 0.0035714285714285718
+  }
+}

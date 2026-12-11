@@ -11,6 +11,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import TablePager from '@/components/TablePager';
 import { useApi } from '@/components/useApi';
 import { PARSE_MODE_OPTIONS, normalizeParseModes, type ParseModeKey } from '@/lib/fetch/parseModes';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 type Channel = {
   id: number; platName: string; channelName: string;
@@ -111,6 +112,7 @@ function InfoLine({ label, children }: { label: string; children: React.ReactNod
 }
 
 export default function ParseModesTab() {
+  const confirm = useConfirm();
   const [nonce, setNonce] = useState(0);
   const { data, loading, error } = useApi<{ channels: Channel[] }>(`/api/config/platforms/parse-modes?r=${nonce}`);
   const [q, setQ] = useState('');
@@ -173,7 +175,7 @@ export default function ParseModesTab() {
     if (!selectedIds.length) { setNotice({ msg: '请先勾选要设置解析方案的平台栏目', kind: 'error' }); return; }
     if (!batchModes.length) { setNotice({ msg: '请先选择目标解析方案', kind: 'error' }); return; }
     const text = batchModes.map((m, i) => `${i + 1}. ${modeLabel(m)}`).join(' → ');
-    if (!window.confirm(`确认将勾选的 ${selectedIds.length} 个平台栏目统一设置为：\n${text}\n\n将覆盖这些栏目原有的解析方案，确认写库？`)) return;
+    if (!await confirm(`确认将勾选的 ${selectedIds.length} 个平台栏目统一设置为：\n${text}\n\n将覆盖这些栏目原有的解析方案，确认写库？`)) return;
     setSaving(true);
     try {
       const r = await fetch('/api/config/platforms/parse-modes', {

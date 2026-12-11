@@ -10,7 +10,6 @@ import { logExport } from '@/lib/exportAudit';
 
 export const EXPORT_ACTIONS: Record<string, string> = {
   '/': 'dashboard.home.export',
-  '/insights': 'overview.insights.export',
   '/draws': 'history.draws.export',
   '/trend': 'history.trend.export',
   '/stats': 'history.freq.export',
@@ -27,7 +26,6 @@ export const EXPORT_ACTIONS: Record<string, string> = {
 
 const TITLES: Record<string, string> = {
   '/': '首页看板',
-  '/insights': '重点关注（数据雷达）',
   '/draws': '开奖历史',
   '/trend': '走势图',
   '/stats': '频率统计',

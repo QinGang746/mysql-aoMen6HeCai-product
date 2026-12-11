@@ -6,6 +6,8 @@ import LibraryAddCheckOutlined from '@mui/icons-material/LibraryAddCheckOutlined
 import { useApi } from '@/components/useApi';
 import { HEAD_COLORS } from '@/lib/platform';
 import PlatformTypeTabs, { FOCUS_TAB, ALL_TAB } from '@/components/PlatformTypeTabs';
+import { isPlaceholderContent } from '@/lib/predictionValidate';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 const TYPE_TABS = ['9肖', '8肖', '7肖', '6肖', '4肖', '2肖', '波色', '大小', '单双', '家野'];
 
@@ -110,6 +112,7 @@ function Block({ blocks, sheet, rows, days, month, pinned }: { blocks: any[]; sh
               let hit = 0, die = 0;
               if (draw) primary.channels.forEach((_: any, gi: number) => {
                 const c = primary.cells[`${draw.key}|${gi}`];
+                if (!c || isPlaceholderContent(c[0])) return; // 占位值不计中/死
                 if (c?.[2] === '命中') hit++; else if (c?.[2] === '未命中') die++;
               });
               const bad = die >= 4;
@@ -120,7 +123,7 @@ function Block({ blocks, sheet, rows, days, month, pinned }: { blocks: any[]; sh
                   <td className={slc}style={sl(1, bot)}>{month.replace('-', '/')}/{pad2(day)}</td>
                   <td className={slc}style={sl(2, bot)}>{draw ? `${draw.issue}期` : ''}</td>
                   <td className={slc}style={sl(3, bot)}>{draw?.tx ?? ''}</td>
-                  <td className={slc}style={sl(4, { ...bot, ...(draw ? { background: BOSE_BG[draw.bose], color: BOSE_TXT[draw.bose] } : {}) })}>{draw ? pad2(draw.tema) : ''}</td>
+                  <td className={slc}style={sl(4, { ...bot, ...(draw ? { background: BOSE_BG[draw.bose], color: BOSE_TXT[draw.bose] } : {}) })}>{draw?.tema != null ? pad2(draw.tema) : ''}</td>
                   <td className={slc}style={sl(5, { ...bot, ...(draw?.dx === '大' ? { color: '#e02020', fontWeight: 700 } : {}) })}>{draw?.dx ?? ''}</td>
                   <td className={slc}style={sl(6, { ...bot, ...(draw?.ds === '单' ? { color: '#1f4fd8', fontWeight: 700 } : {}) })}>{draw?.ds ?? ''}</td>
                   <td className={slc}style={sl(7, { ...bot, ...(bad ? { background: '#fde0e0', color: '#d32f2f' } : {}) })}>{draw && (hit + die) ? pad2(hit) : ''}</td>
@@ -128,11 +131,12 @@ function Block({ blocks, sheet, rows, days, month, pinned }: { blocks: any[]; sh
                   {cols.map((col, i) => {
                     const c = draw ? col.block.cells[`${draw.key}|${col.gi}`] : null;
                     if (!c) return [<td key={`a${i}`} style={bot} />, <td key={`b${i}`} style={bot} />, <td key={`c${i}`} style={{ ...bot, borderRight: T }} />];
-                    const predCls = c[2] === '未命中' ? 'miss' : c[2] === '待开奖' ? 'pending' : '';
-                    const resCls = c[2] === '命中' ? 'hit' : c[2] === '未命中' ? 'dead' : c[2] === '待开奖' ? 'pending' : '';
+                    const skip = isPlaceholderContent(c[0]);
+                    const predCls = skip ? 'pending' : c[2] === '未命中' ? 'miss' : c[2] === '待开奖' ? 'pending' : '';
+                    const resCls = skip ? 'pending' : c[2] === '命中' ? 'hit' : c[2] === '未命中' ? 'dead' : c[2] === '待开奖' ? 'pending' : '';
                     return [
                       <td key={`a${i}`} className={`pred ${predCls}`} style={bot}>{c[0]}</td>,
-                      <td key={`b${i}`} className={`res ${resCls}`} style={bot}>{c[2]}</td>,
+                      <td key={`b${i}`} className={`res ${resCls}`} style={bot}>{skip ? '不计' : c[2]}</td>,
                       <td key={`c${i}`} className="killed" style={{ ...bot, borderRight: T }}>{c[1] ?? ''}</td>,
                     ];
                   })}
@@ -147,6 +151,7 @@ function Block({ blocks, sheet, rows, days, month, pinned }: { blocks: any[]; sh
 }
 
 export default function PlatformMonthly() {
+  const confirm = useConfirm();
   const [typeFilter, setTypeFilter] = useState(FOCUS_TAB);
   const [month, setMonth] = useState('');
   const [tick, setTick] = useState(0);
@@ -179,7 +184,7 @@ export default function PlatformMonthly() {
   const updateResults = async () => {
     const m = data?.month;
     if (!m || updating) return;
-    if (!window.confirm(`按开奖数据重算 ${m} 的预测结果（含待开奖 → 命中/未命中）？`)) return;
+    if (!await confirm(`按开奖数据重算 ${m} 的预测结果（含待开奖 → 命中/未命中）？`)) return;
     setUpdating(true);
     try {
       const r = await fetch('/api/predictions/recalc', {
@@ -201,7 +206,7 @@ export default function PlatformMonthly() {
     if (!m || filling) return;
     const scope = typeFilter === FOCUS_TAB ? '重点关注平台' : typeFilter === ALL_TAB ? '全部平台' : `${typeFilter}类型平台`;
     const tip = '当月只补到前天（不含昨天、今天），历史月份补完整月；仅补已有开奖的日期，已有的预测不会覆盖。';
-    if (!window.confirm(`给 ${m} 尚未录入预测的${scope}补默认值「不确定」？\n${tip}\n补完后可点「更新结果」结算。`)) return;
+    if (!await confirm(`给 ${m} 尚未录入预测的${scope}补默认值「不确定」？\n${tip}\n补完后可点「更新结果」结算。`)) return;
     setFilling(true);
     try {
       const body: any = { month: m };

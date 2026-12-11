@@ -6,6 +6,7 @@ import './dash.css';
 import ThemeRegistry from '@/components/ThemeRegistry';
 import AppShell from '@/components/AppShell';
 import PWARegister from '@/components/PWARegister';
+import { ConfirmProvider } from '@/components/ConfirmProvider';
 
 export const metadata: Metadata = {
   title: '数据看板',
@@ -36,7 +37,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="zh-CN" suppressHydrationWarning>
       <body suppressHydrationWarning>
         <ThemeRegistry>
-          <AppShell>{children}</AppShell>
+          <ConfirmProvider>
+            <AppShell>{children}</AppShell>
+          </ConfirmProvider>
         </ThemeRegistry>
         <PWARegister />
       </body>

@@ -51,6 +51,7 @@ export async function POST(req: NextRequest) {
        FROM prediction_record p
        JOIN draw_history d ON d.draw_year = p.draw_year AND d.issue_number = p.issue_number AND d.status = 1
       WHERE p.deleted_at IS NULL AND p.hit_result IN ('命中','未命中')
+        AND p.prediction_content NOT IN ('不确定','不明确')
         AND p.predict_type IN ('9肖','8肖','7肖','6肖','4肖')
       GROUP BY p.platform_id, p.predict_type`,
   );
@@ -61,7 +62,8 @@ export async function POST(req: NextRequest) {
             d.special_zodiac z, d.special_number n, d.special_color col, d.special_wuxing wx
        FROM prediction_record p
        JOIN draw_history d ON d.draw_year = p.draw_year AND d.issue_number = p.issue_number AND d.status = 1
-      WHERE p.deleted_at IS NULL ${scopeSql} ${extraSql.join(' ')}`,
+      WHERE p.deleted_at IS NULL
+        AND p.prediction_content NOT IN ('不确定','不明确') ${scopeSql} ${extraSql.join(' ')}`,
     [scopeArg, ...extraArgs],
   );
 
@@ -92,6 +94,7 @@ export async function POST(req: NextRequest) {
       conn.release();
     }
     cacheInvalidate('signals:');
+    cacheInvalidate('platformCleanSummary');
   }
 
   const byType: Record<string, number> = {};

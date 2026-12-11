@@ -1,0 +1,230 @@
+{
+  "generated_at": "2026-12-11T06:39:51.522Z",
+  "data": {
+    "draws": 2459,
+    "range": [
+      "2020-03-07",
+      "2026-12-10"
+    ],
+    "settledPreds": 51574
+  },
+  "totals": {
+    "tests": 30,
+    "finiteTests": 30,
+    "fdrPass": 7,
+    "minP": 0,
+    "bonferroniAlpha": 0.0016666666666666668
+  },
+  "tests": [
+    {
+      "name": "A1 special number (1-49) uniformity",
+      "stat": 50.3619,
+      "df": 48,
+      "p": 0.380162,
+      "note": "n=2459"
+    },
+    {
+      "name": "A2 special zodiac (exact year-weighted baseline)",
+      "stat": 3.473,
+      "df": 11,
+      "p": 0.982886,
+      "note": "n=2459; 鼠:219/207.5 牛:209/208.0 虎:208/208.0 兔:218/208.6 龙:210/208.0 蛇:196/208.6 马:201/206.8 羊:210/200.7 猴:201/200.7 鸡:191/200.7 狗:205/200.7 猪:191/200.7"
+    },
+    {
+      "name": "A3 special color",
+      "stat": 0.2376,
+      "df": 2,
+      "p": 0.887981,
+      "note": "红:842/853.1 蓝:806/802.9 绿:811/802.9"
+    },
+    {
+      "name": "A4a size(1-24 small)",
+      "stat": 2.9521,
+      "df": 1,
+      "p": 0.085765,
+      "note": "小:1247/1204.4 大:1212/1254.6"
+    },
+    {
+      "name": "A4b parity",
+      "stat": 0.2118,
+      "df": 1,
+      "p": 0.645365,
+      "note": "单:1266/1254.6 双:1193/1204.4"
+    },
+    {
+      "name": "A4c wuxing",
+      "stat": 3.3048,
+      "df": 4,
+      "p": 0.508172,
+      "note": "金:466/466.6 木:537/522.6 水:483/457.8 火:514/536.9 土:459/475.1"
+    },
+    {
+      "name": "A4d head(十位)",
+      "stat": 8.7528,
+      "df": 4,
+      "p": 0.067585,
+      "note": "0:504/451.7 1:487/501.8 2:482/501.8 3:476/501.8 4:510/501.8"
+    },
+    {
+      "name": "A4e tail(个位)",
+      "stat": 11.7956,
+      "df": 9,
+      "p": 0.225079,
+      "note": "0:206/200.7 1:262/250.9 2:220/250.9 3:251/250.9 4:249/250.9 5:244/250.9 6:272/250.9 7:229/250.9 8:246/250.9 9:280/250.9"
+    },
+    {
+      "name": "B1 gap distribution vs geometric (memorylessness)",
+      "stat": 19.4711,
+      "df": 12,
+      "p": 0.077776,
+      "note": "gaps=2410, meanGap=47.27 (geom mean=48)"
+    },
+    {
+      "name": "B2 special number lag-1 autocorrelation",
+      "stat": -0.0177,
+      "df": null,
+      "p": 0.380729,
+      "note": "r=-0.0177, n=2458"
+    },
+    {
+      "name": "B2 special number lag-2 autocorrelation",
+      "stat": 0.0102,
+      "df": null,
+      "p": 0.613822,
+      "note": "r=0.0102"
+    },
+    {
+      "name": "B2 special number lag-3 autocorrelation",
+      "stat": 0.0378,
+      "df": null,
+      "p": 0.060835,
+      "note": "r=0.0378"
+    },
+    {
+      "name": "B2 special number lag-4 autocorrelation",
+      "stat": -0.0163,
+      "df": null,
+      "p": 0.419475,
+      "note": "r=-0.0163"
+    },
+    {
+      "name": "B2 special number lag-5 autocorrelation",
+      "stat": 0.0192,
+      "df": null,
+      "p": 0.343009,
+      "note": "r=0.0192"
+    },
+    {
+      "name": "B3 special repeats previous draw number",
+      "stat": 0.4529,
+      "df": null,
+      "p": 0.650625,
+      "note": "obs=359/2458=14.6% exp=14.3%"
+    },
+    {
+      "name": "B4 special is neighbor of previous number",
+      "stat": 1.1745,
+      "df": null,
+      "p": 0.240185,
+      "note": "obs=627/2458=25.5% exp≈24.5%"
+    },
+    {
+      "name": "B5a weekday x size independence",
+      "stat": 10.9617,
+      "df": 6,
+      "p": 0.089569,
+      "note": "weeks=1,2,3,4,5,6,7"
+    },
+    {
+      "name": "B5b weekday x color independence",
+      "stat": 16.9,
+      "df": 12,
+      "p": 0.153396,
+      "note": ""
+    },
+    {
+      "name": "B6a size streak (runs test)",
+      "stat": 0.7565,
+      "df": null,
+      "p": 0.449351,
+      "note": "runs=1249, E[runs]=1230.3, maxRun=12"
+    },
+    {
+      "name": "B6b parity streak (runs test)",
+      "stat": -0.5821,
+      "df": null,
+      "p": 0.560515,
+      "note": "runs=1215, E[runs]=1229.4, maxRun=10"
+    },
+    {
+      "name": "B6c color streak (runs test)",
+      "stat": 21.9759,
+      "df": null,
+      "p": 0,
+      "note": "runs=1599, E[runs]=1108.4, maxRun=8"
+    },
+    {
+      "name": "B7 sum of 7 numbers (mean test)",
+      "stat": 0.8072,
+      "df": null,
+      "p": 0.419541,
+      "note": "mean=175.57 vs 175, sd=35.82"
+    },
+    {
+      "name": "C1 consensus Top-3 vs permutation null",
+      "stat": 0.0537,
+      "df": null,
+      "p": 0.010198,
+      "note": "obs=30.4% nullMean=25.0% (5000 perms, n=375)"
+    },
+    {
+      "name": "C2 platform first-half -> second-half hit rate",
+      "stat": 0.9319,
+      "df": null,
+      "p": 0,
+      "note": "r=0.9319, platforms=142"
+    },
+    {
+      "name": "C3 9肖 hit rate vs nominal baseline",
+      "stat": 3.5919,
+      "df": null,
+      "p": 0.000328,
+      "note": "obs=76.0% baseline=75.0% n=23465"
+    },
+    {
+      "name": "C3 8肖 hit rate vs nominal baseline",
+      "stat": 0.7968,
+      "df": null,
+      "p": 0.425576,
+      "note": "obs=67.2% baseline=66.7% n=4549"
+    },
+    {
+      "name": "C3 7肖 hit rate vs nominal baseline",
+      "stat": 2.9854,
+      "df": null,
+      "p": 0.002832,
+      "note": "obs=60.1% baseline=58.3% n=6984"
+    },
+    {
+      "name": "C3 6肖 hit rate vs nominal baseline",
+      "stat": 2.849,
+      "df": null,
+      "p": 0.004386,
+      "note": "obs=51.7% baseline=50.0% n=7275"
+    },
+    {
+      "name": "C3 4肖 hit rate vs nominal baseline",
+      "stat": 4.7216,
+      "df": null,
+      "p": 0.000002,
+      "note": "obs=35.7% baseline=33.3% n=8817"
+    },
+    {
+      "name": "C3 2肖 hit rate vs nominal baseline",
+      "stat": -0.5285,
+      "df": null,
+      "p": 0.597135,
+      "note": "obs=82.4% baseline=83.3% n=484"
+    }
+  ]
+}

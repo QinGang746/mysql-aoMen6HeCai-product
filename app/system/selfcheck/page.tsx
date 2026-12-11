@@ -9,6 +9,7 @@ import PlayArrow from '@mui/icons-material/PlayArrow';
 import Download from '@mui/icons-material/Download';
 import CleaningServicesOutlined from '@mui/icons-material/CleaningServicesOutlined';
 import { useApi } from '@/components/useApi';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 type CheckStatus = 'pass' | 'warn' | 'fail' | 'skip';
 type Item = {
@@ -31,6 +32,7 @@ const RUN_ST: Record<string, { t: string; c: 'success' | 'warning' | 'error' }> 
 const fmt = (s: string | null | undefined) => (s ? String(s).replace('T', ' ').slice(0, 19) : '—');
 
 export default function SelfCheckPage() {
+  const confirm = useConfirm();
   const [nonce, setNonce] = useState(0);
   const [viewId, setViewId] = useState<number | null>(null);
   const { data, loading, error } = useApi<Resp>(`/api/system/selfcheck?r=${nonce}${viewId ? `&id=${viewId}` : ''}`);
@@ -81,7 +83,7 @@ export default function SelfCheckPage() {
 
   const cleanRuns = async () => {
     if (cleaning) return;
-    if (!window.confirm('只保留最近 30 天的自检记录，删除更早的记录？删除后不可恢复。')) return;
+    if (!await confirm('只保留最近 30 天的自检记录，删除更早的记录？删除后不可恢复。', { danger: true })) return;
     setCleaning(true);
     try {
       const r = await fetch('/api/system/selfcheck/cleanup', { method: 'POST' });

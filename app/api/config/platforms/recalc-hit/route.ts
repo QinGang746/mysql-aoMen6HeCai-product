@@ -7,6 +7,7 @@ import { clientIp } from '@/lib/auth/session';
 import { writeActionLog } from '@/lib/auth/actionLog';
 import { deriveHit, inferKillKeys, killKey } from '@/lib/hit';
 import { recalcPlatformHist } from '@/lib/platformHist';
+import { cacheInvalidate } from '@/lib/cache';
 
 export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -23,6 +24,18 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}));
   const apply = body?.apply === true;
+  const str = (v: unknown, max = 100) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+  const from = isDate(str(body?.from, 10)) ? str(body.from, 10) : '';
+  const to = isDate(str(body?.to, 10)) ? str(body.to, 10) : '';
+  const type = str(body?.type, 20);
+  const focus = body?.scope === 'focus';
+  const rowWhere = ['p.deleted_at IS NULL', "p.hit_result IN ('命中','未命中','待开奖')", "p.prediction_content NOT IN ('不确定','不明确')"];
+  const rowArgs: any[] = [];
+  if (from) { rowWhere.push('p.draw_date >= ?'); rowArgs.push(from); }
+  if (to) { rowWhere.push('p.draw_date <= ?'); rowArgs.push(to); }
+  if (type) { rowWhere.push('p.predict_type = ?'); rowArgs.push(type); }
+  if (focus) rowWhere.push('p.platform_id IN (SELECT id FROM platform_info WHERE deleted_at IS NULL AND plat_focus = 1)');
 
   const hist = await query<{ pid: number | string; t: string; in_hit: number | string | null; out_hit: number | string | null }>(
     `SELECT p.platform_id pid, p.predict_type t,
@@ -32,6 +45,7 @@ export async function POST(req: NextRequest) {
        FROM prediction_record p
        JOIN draw_history d ON d.draw_year = p.draw_year AND d.issue_number = p.issue_number AND d.status = 1
       WHERE p.deleted_at IS NULL AND p.hit_result IN ('命中','未命中')
+        AND p.prediction_content NOT IN ('不确定','不明确')
         AND p.predict_type IN ('9肖','8肖','7肖','6肖','4肖')
       GROUP BY p.platform_id, p.predict_type`,
   );
@@ -44,7 +58,8 @@ export async function POST(req: NextRequest) {
             p.platform_name platform, p.channel_name channel
        FROM prediction_record p
        JOIN draw_history d ON d.draw_year = p.draw_year AND d.issue_number = p.issue_number AND d.status = 1
-      WHERE p.deleted_at IS NULL AND p.hit_result IN ('命中','未命中','待开奖')`,
+      WHERE ${rowWhere.join(' AND ')}`,
+    rowArgs,
   );
 
   const changes: { id: number; to: '命中' | '未命中'; from: string; type: string; content: string; date: string; issue: string; platform: string; channel: string | null }[] = [];
@@ -91,6 +106,7 @@ export async function POST(req: NextRequest) {
   }
 
   const streak = await recalcPlatformHist();
+  cacheInvalidate('platformCleanSummary');
   try {
     await writeActionLog({
       operator: auth.user, action: 'PLAT_RECALC_HIT', module: 'platform', ip: clientIp(req),

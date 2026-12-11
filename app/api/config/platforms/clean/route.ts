@@ -22,6 +22,18 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}));
   const apply = body?.apply === true;
+  const str = (v: unknown, max = 100) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+  const from = isDate(str(body?.from, 10)) ? str(body.from, 10) : '';
+  const to = isDate(str(body?.to, 10)) ? str(body.to, 10) : '';
+  const type = str(body?.type, 20);
+  const focus = body?.scope === 'focus';
+  const where = ['p.deleted_at IS NULL'];
+  const args: any[] = [];
+  if (from) { where.push('p.draw_date >= ?'); args.push(from); }
+  if (to) { where.push('p.draw_date <= ?'); args.push(to); }
+  if (type) { where.push('p.predict_type = ?'); args.push(type); }
+  if (focus) where.push('p.platform_id IN (SELECT id FROM platform_info WHERE deleted_at IS NULL AND plat_focus = 1)');
 
   const rows = await query<Row>(
     `SELECT p.id, p.predict_type t, p.prediction_content c, p.killed_content k,
@@ -30,8 +42,9 @@ export async function POST(req: NextRequest) {
             p.platform_name platform, p.channel_name channel
        FROM prediction_record p
        LEFT JOIN platform_info i ON i.id = p.platform_id AND i.deleted_at IS NULL
-      WHERE p.deleted_at IS NULL
+      WHERE ${where.join(' AND ')}
       ORDER BY p.draw_date DESC, p.id DESC`,
+    args,
   );
 
   const changes: { id: number; content: string | null; killed: string | null; type: string }[] = [];
@@ -119,6 +132,7 @@ export async function POST(req: NextRequest) {
   }
   // 被杀内容参与信号总表覆盖号码（连中→杀肖），立即失效快照缓存
   cacheInvalidate('signals:');
+  cacheInvalidate('platformCleanSummary');
 
   try {
     await writeActionLog({

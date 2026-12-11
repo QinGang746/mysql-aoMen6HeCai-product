@@ -14,6 +14,7 @@ import { buildBacktest, type BacktestPred, type BacktestDraw } from '@/lib/insig
 import { buildCalendar, type CalendarDraw } from '@/lib/insights/calendar';
 import { buildSignalTable } from '@/lib/insights/signalsTable';
 import { buildContrarian } from '@/lib/insights/contrarian';
+import { isPlaceholderContent } from '@/lib/predictionValidate';
 import { buildRepeatSummary } from '@/lib/insights/pattern';
 import { cached } from '@/lib/cache';
 import { buildOmissionSignals, buildStreakSignals, type InsightDraw, type PredictionRow } from '@/lib/insights';
@@ -58,6 +59,7 @@ async function loadPreds(u: Until): Promise<SmartPred[]> {
             killed_content killed, hit_result h
        FROM prediction_record
       WHERE deleted_at IS NULL AND predict_type = '9肖' AND platform_id IS NOT NULL
+        AND prediction_content NOT IN ('不确定','不明确')
         ${u.sql}
       ORDER BY draw_date, id`,
     u.args,
@@ -148,7 +150,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ scope: string }
                   killed_content killed, hit_result h
              FROM prediction_record
             WHERE deleted_at IS NULL AND platform_id IS NOT NULL
-              AND hit_result IN ('命中','未命中') ${u.sql}
+              AND hit_result IN ('命中','未命中','待开奖') ${u.sql}
             ORDER BY draw_date, id`,
           u.args,
         ),
@@ -167,13 +169,16 @@ export async function GET(req: Request, ctx: { params: Promise<{ scope: string }
 
       // 一次查询派生三份数据：全类型已结算（streak）、9肖（consensus/turning）、渠道最新预测（覆盖号码）
       type AllPred = SmartPred & { pt?: string; type?: string };
-      const allPreds: AllPred[] = predsAllRaw.map((r) => ({
-        date: r.d, pid: Number(r.pid), platform: r.platform_name, channel: r.channel_name ?? '',
-        content: r.content, killed: r.killed, hit: r.h === '命中' ? true : r.h === '未命中' ? false : null,
-        pt: r.pt, type: r.pt,
-      }));
-      const predictionRows: PredictionRow[] = allPreds.map((r) => ({
-        pid: r.pid, type: r.pt as string, platform: r.platform, channel: r.channel, date: r.date, hit: r.hit === true,
+      const allPreds: AllPred[] = predsAllRaw
+        .filter((r) => !isPlaceholderContent(r.content))
+        .map((r) => ({
+          date: r.d, pid: Number(r.pid), platform: r.platform_name, channel: r.channel_name ?? '',
+          content: r.content, killed: r.killed, hit: r.h === '命中' ? true : r.h === '未命中' ? false : null,
+          pt: r.pt, type: r.pt,
+        }));
+      const predictionRows: PredictionRow[] = predsAllRaw.map((r) => ({
+        pid: Number(r.pid), type: r.pt as string, platform: r.platform_name, channel: r.channel_name ?? '',
+        date: r.d, hit: r.h === '命中', content: r.content, pending: r.h === '待开奖',
       }));
       const preds = allPreds.filter((r) => r.pt === '9肖');
       const latestByPid = new Map<number, { content: string; killed: string | null }>();

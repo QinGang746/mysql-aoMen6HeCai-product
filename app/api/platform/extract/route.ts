@@ -81,6 +81,7 @@ export async function GET(req: Request) {
     const hist = await query<any>(
       `SELECT platform_id pid, DATE_FORMAT(draw_date,'%Y-%m-%d') d, hit_result h FROM prediction_record
        WHERE deleted_at IS NULL AND platform_id IN (?) AND draw_date >= ? AND draw_date < ? AND hit_result IN ('命中','未命中')
+         AND prediction_content NOT IN ('不确定','不明确')
        ORDER BY platform_id, draw_date, id`, [ids, from, date]);
     const byPid = new Map<number, { d: string; h: string }[]>();
     hist.forEach((r) => { const a = byPid.get(r.pid) ?? []; a.push({ d: r.d, h: r.h }); byPid.set(r.pid, a); });
@@ -89,7 +90,8 @@ export async function GET(req: Request) {
       `SELECT pid, d, h FROM (
          SELECT platform_id pid, DATE_FORMAT(draw_date,'%Y-%m-%d') d, hit_result h,
                 ROW_NUMBER() OVER (PARTITION BY platform_id ORDER BY draw_date DESC, id DESC) rn
-         FROM prediction_record WHERE deleted_at IS NULL AND platform_id IN (?) AND draw_date < ? AND hit_result IN ('命中','未命中')) t
+         FROM prediction_record WHERE deleted_at IS NULL AND platform_id IN (?) AND draw_date < ? AND hit_result IN ('命中','未命中')
+           AND prediction_content NOT IN ('不确定','不明确')) t
        WHERE rn <= 7 ORDER BY pid, d`, [ids, date]);
     const lastN = new Map<number, { d: string; h: string }[]>();
     recent.forEach((r) => { const a = lastN.get(r.pid) ?? []; a.push({ d: r.d, h: r.h }); lastN.set(r.pid, a); });

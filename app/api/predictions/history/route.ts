@@ -3,6 +3,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { requireApiAuth } from '@/lib/auth/guard';
+import { isPlaceholderContent } from '@/lib/predictionValidate';
+import { computePrefixMax } from '@/lib/streak';
 
 export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -61,21 +63,18 @@ export async function GET(req: NextRequest) {
         ORDER BY p.draw_date ASC, p.id ASC`,
       [platformId, ...channelArgs, selected],
     );
-    let runHit = 0;
-    let runMiss = 0;
-    let maxHit = 0;
-    let maxMiss = 0;
     const snap = new Map<number, { maxHit: number; maxMiss: number }>();
-    for (const r of all) {
-      if (r.h === '命中') {
-        runHit += 1; runMiss = 0;
-        if (runHit > maxHit) maxHit = runHit;
-      } else if (r.h === '未命中') {
-        runMiss += 1; runHit = 0;
-        if (runMiss > maxMiss) maxMiss = runMiss;
-      }
-      snap.set(Number(r.id), { maxHit, maxMiss });
-    }
+    const prefix = computePrefixMax(all.map((r) => {
+      const placeholder = isPlaceholderContent(r.content);
+      return {
+        hit: r.h === '命中',
+        placeholder,
+        pending: r.h === '待开奖' && !placeholder,
+      };
+    }));
+    all.forEach((r, idx) => {
+      snap.set(Number(r.id), { maxHit: prefix.maxHit[idx], maxMiss: prefix.maxMiss[idx] });
+    });
     // 当月明细：从旧到新；序号按展示顺序
     rows = all
       .filter((r) => r.d.startsWith(selected))

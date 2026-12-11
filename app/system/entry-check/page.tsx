@@ -16,6 +16,7 @@ import WarningAmber from '@mui/icons-material/WarningAmber';
 import Visibility from '@mui/icons-material/Visibility';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { useAuth } from '@/components/AuthProvider';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 /* ---------------- 类型 ---------------- */
 type EntryType = {
@@ -68,6 +69,7 @@ async function postJson(url: string, body: unknown) {
 }
 
 export default function EntryCheckPage() {
+  const confirm = useConfirm();
   const { permissions, loading: authLoading } = useAuth();
   const allowedTabs = TABS.filter((t) => permissions.includes(t.perm));
   const [tabKey, setTabKey] = useState('fetch');
@@ -186,13 +188,13 @@ export default function EntryCheckPage() {
 
   const applySelectedChannels = async () => {
     if (!preview || !selectedChannels.size) return;
-    if (!window.confirm(`确认将选中的 ${selectedChannels.size} 个栏目（含栏目信息 + 期数预测）写入数据库？`)) return;
+    if (!await confirm(`确认将选中的 ${selectedChannels.size} 个栏目（含栏目信息 + 期数预测）写入数据库？`)) return;
     await doApply({ channels: [...selectedChannels], force: [], onlyForce: false });
   };
 
   const applyForcedIds = async (ids: number[]) => {
     if (!ids.length) return;
-    if (!window.confirm(`确认覆盖选中的 ${ids.length} 条差异？`)) return;
+    if (!await confirm(`确认覆盖选中的 ${ids.length} 条差异？`)) return;
     await doApply({ channels: [], force: ids, onlyForce: true });
   };
 

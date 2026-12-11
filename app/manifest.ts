@@ -21,7 +21,7 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: '首页看板', short_name: '首页', url: '/', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
       { name: '开奖历史', short_name: '开奖', url: '/draws', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
-      { name: '重点关注', short_name: '关注', url: '/insights', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+      { name: '重点关注', short_name: '关注', url: '/system/insights', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
       { name: '预测数据', short_name: '预测', url: '/admin/predictions', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
     ],
   };

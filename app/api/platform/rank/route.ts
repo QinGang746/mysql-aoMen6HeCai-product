@@ -3,6 +3,7 @@ import { SHEET_ORDER, TYPE_ORDER, orderIn } from '@/lib/platform';
 import { json, errorJson } from '@/lib/util';
 import { requireApiAuth } from '@/lib/auth/guard';
 import { cached } from '@/lib/cache';
+import { isPlaceholderContent } from '@/lib/predictionValidate';
 
 type Cnt = { hit: number; miss: number };
 const rate = (c: Cnt) => (c.hit + c.miss ? (c.hit / (c.hit + c.miss)) * 100 : null);
@@ -46,10 +47,10 @@ export async function GET(req: Request) {
     // 已开奖的预测（命中/未命中），按开奖顺序；prediction_record 自带 draw_date，不需要再 JOIN draw_history
     const recs = await query<any>(
       `SELECT p.predict_type t, p.platform_name pl, IFNULL(p.channel_name,'') ch, p.hit_result h,
-              DATE_FORMAT(p.draw_date,'%Y-%m') ym
+              p.prediction_content c, DATE_FORMAT(p.draw_date,'%Y-%m') ym
        FROM prediction_record p
        LEFT JOIN platform_info i ON i.id = p.platform_id AND i.deleted_at IS NULL
-       WHERE p.deleted_at IS NULL AND p.hit_result IN ('命中','未命中')
+       WHERE p.deleted_at IS NULL AND p.hit_result IN ('命中','未命中','待开奖')
          AND (i.id IS NULL OR i.plat_status = 1)
          ${focus ? 'AND i.plat_focus = 1' : ''}
          ${type ? 'AND p.predict_type = ?' : ''}
@@ -68,11 +69,17 @@ export async function GET(req: Request) {
     for (const r of recs) {
       const c = chans.get(key(r.t, r.pl, r.ch));
       if (!c) continue;
+      if (isPlaceholderContent(r.c)) {
+        // 占位中断连中；连断忽略，不累计
+        c.curHit = 0;
+        continue;
+      }
+      if (r.h === '待开奖') continue;
       const mc = c.months.get(r.ym) ?? { hit: 0, miss: 0 };
       if (r.h === '命中') {
         mc.hit++; c.curHit++; c.curMiss = 0;
         if (c.curHit > c.maxHit) c.maxHit = c.curHit;
-      } else {
+      } else if (r.h === '未命中') {
         mc.miss++; c.curMiss++; c.curHit = 0;
         if (c.curMiss > c.maxMiss) c.maxMiss = c.curMiss;
       }

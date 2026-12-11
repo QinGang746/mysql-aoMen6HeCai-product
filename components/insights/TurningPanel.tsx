@@ -14,7 +14,7 @@ import type { SmartLevel } from '@/lib/insights/signal';
 
 type Data = { rows: TurningRow[]; rules: unknown[]; sensitivity: string; generatedAt: string };
 
-export default function TurningPanel({ reload = 0, apiBase = '/api/insights', until = '' }: { reload?: number; apiBase?: string; until?: string }) {
+export default function TurningPanel({ reload = 0, apiBase = '/api/system/insights', until = '' }: { reload?: number; apiBase?: string; until?: string }) {
   const { data, loading, error } = useApi<Data>(`${apiBase}/smart/turning?r=${reload}&until=${until}`);
   const [q, setQ] = useState('');
   const [showAll, setShowAll] = useState(false);

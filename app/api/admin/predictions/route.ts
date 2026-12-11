@@ -6,6 +6,7 @@ import { ENTRY_TYPES, checkContent, killedOf, normalizeContent } from '@/lib/ent
 import { requireApiAuth, requireApiAuthAll } from '@/lib/auth/guard';
 import { writeActionLog } from '@/lib/auth/actionLog';
 import { clientIp } from '@/lib/auth/session';
+import { cacheInvalidate } from '@/lib/cache';
 
 // 预测数据录入：按天列表 + 增删改（删除为软删除 deleted_at）
 const HIT = ['命中', '未命中', '待开奖'];
@@ -156,6 +157,7 @@ export async function POST(req: Request) {
            prediction_content=?, killed_content=?, hit_result=?, remark=?, source_file=?, deleted_at=NULL WHERE id=?`,
         [year, v.sheet, info.plat_type, info.id, info.plat_url_name, urls.display, urls.target, v.content, v.killed, v.hit, v.remark, SOURCE_TAG, old.id]);
       await writeActionLog({ operator: auth.user, action: 'PRED_CREATE', module: 'prediction', ip: clientIp(req), detail: `恢复预测 ${b.date} 第${v.issue}期 ${info.plat_name}·${info.plat_predict_name}：${v.content}` });
+      cacheInvalidate('platformCleanSummary');
       return json({ id: old.id, restored: true });
     }
     const [res]: any = await pool.query(
@@ -163,6 +165,7 @@ export async function POST(req: Request) {
          channel_url_name, source_sheet, url_display, url_target, prediction_content, killed_content, hit_result, remark, source_file)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, vals);
     await writeActionLog({ operator: auth.user, action: 'PRED_CREATE', module: 'prediction', ip: clientIp(req), detail: `新增预测 ${b.date} 第${v.issue}期 ${info.plat_name}·${info.plat_predict_name}：${v.content}` });
+    cacheInvalidate('platformCleanSummary');
     return json({ id: res.insertId });
   } catch (e: any) {
     if (e?.errno === 1062) return bad('该日期、期号下已存在这个栏目的记录', 409);
@@ -190,6 +193,7 @@ export async function PUT(req: Request) {
       [content, killed, remark, id]);
     const changed = cur.prediction_content !== content ? `「${cur.prediction_content}」→「${content}」` : `「${content}」`;
     await writeActionLog({ operator: auth.user, action: 'PRED_UPDATE', module: 'prediction', ip: clientIp(req), detail: `编辑预测 ${cur.draw_date} 第${cur.issue_number}期 ${cur.platform_name}·${cur.channel_name ?? ''}：${changed}；备注 ${(cur.remark ?? '') || '—'}→${remark || '—'}` });
+    cacheInvalidate('platformCleanSummary');
     return json({ id });
   } catch (e: any) {
     if (e?.errno === 1062) return bad('修改后与已有记录重复（同日期、期号、栏目）', 409);
@@ -201,7 +205,25 @@ export async function DELETE(req: Request) {
   try {
     const auth = await requireApiAuthAll(['admin.predictions', 'admin.predictions.edit']);
     if (!auth.ok) return auth.res;
-    const idRaw = new URL(req.url).searchParams.get('id');
+    const sp = new URL(req.url).searchParams;
+    // 批量软删除：ids=1,2,3（数据清洗/检测列表用），最多 1000 条
+    const idsRaw = sp.get('ids') ?? '';
+    if (idsRaw) {
+      const ids = idsRaw.split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 1000);
+      if (!ids.length) return bad('ids 不合法');
+      const [res]: any = await pool.query(
+        'UPDATE prediction_record SET deleted_at = NOW() WHERE id IN (?) AND deleted_at IS NULL',
+        [ids],
+      );
+      await writeActionLog({
+        operator: auth.user, action: 'PRED_DELETE', module: 'prediction', ip: clientIp(req),
+        detail: `批量删除预测：${Number(res?.affectedRows ?? 0)} 条（请求 ${ids.length}）`,
+      });
+      cacheInvalidate('platformCleanSummary');
+      cacheInvalidate('signals:');
+      return json({ deleted: Number(res?.affectedRows ?? 0) });
+    }
+    const idRaw = sp.get('id');
     const id = Number(idRaw);
     if (!idRaw || !Number.isInteger(id) || id <= 0) return bad('缺少记录 id');
     const cur = (await query<any>('SELECT draw_date, issue_number, platform_name, channel_name, prediction_content FROM prediction_record WHERE id = ? AND deleted_at IS NULL', [id]))[0];
@@ -209,6 +231,8 @@ export async function DELETE(req: Request) {
     const [res]: any = await pool.query('UPDATE prediction_record SET deleted_at = NOW() WHERE id = ? AND deleted_at IS NULL', [id]);
     if (!res.affectedRows) return bad('记录不存在或已被删除', 404);
     await writeActionLog({ operator: auth.user, action: 'PRED_DELETE', module: 'prediction', ip: clientIp(req), detail: `删除预测 ${cur.draw_date} 第${cur.issue_number}期 ${cur.platform_name}·${cur.channel_name ?? ''}：「${cur.prediction_content}」` });
+    cacheInvalidate('platformCleanSummary');
+    cacheInvalidate('signals:');
     return json({ id });
   } catch (e) { return errorJson(e); }
 }

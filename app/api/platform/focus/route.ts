@@ -96,11 +96,16 @@ export async function GET(req: Request) {
       for (const r of today) if (r.pid && !chans.has(r.pid)) chans.set(r.pid, r);
       const ids = [...chans.keys()];
       const hist = ids.length ? await query<any>(
-        `SELECT platform_id pid, hit_result h FROM prediction_record
-          WHERE deleted_at IS NULL AND platform_id IN (?) AND draw_date < ? AND hit_result IN ('命中','未命中')
+        `SELECT platform_id pid, hit_result h, prediction_content c FROM prediction_record
+          WHERE deleted_at IS NULL AND platform_id IN (?) AND draw_date < ? AND hit_result IN ('命中','未命中','待开奖')
           ORDER BY platform_id, draw_date, id`, [ids, date]) : [];
-      const seqBy = new Map<number, boolean[]>();
-      hist.forEach((r) => { const a = seqBy.get(r.pid) ?? []; a.push(r.h === '命中'); seqBy.set(r.pid, a); });
+      const seqBy = new Map<number, (boolean | null)[]>();
+      hist.forEach((r) => {
+        const a = seqBy.get(r.pid) ?? [];
+        const placeholder = String(r.c ?? '').trim() === '不确定' || String(r.c ?? '').trim() === '不明确';
+        a.push(placeholder || r.h === '待开奖' ? null : r.h === '命中');
+        seqBy.set(r.pid, a);
+      });
 
       const riskRows = ids.length ? await query<any>('SELECT id, ai_04_fengxian_dengji risk, plat_sort_no sort_no FROM platform_info WHERE id IN (?)', [ids]) : [];
       const riskBy = new Map<number, { risk: string | null; sortNo: number | null }>(riskRows.map((x) => [x.id, { risk: x.risk, sortNo: x.sort_no == null ? null : Number(x.sort_no) }]));

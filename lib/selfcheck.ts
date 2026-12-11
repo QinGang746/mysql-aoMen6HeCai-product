@@ -192,11 +192,13 @@ export async function runSelfChecks(): Promise<CheckItem[]> {
       `SELECT p.id, p.platform_name, p.channel_name, p.draw_date, p.issue_number
          FROM prediction_record p
          JOIN draw_history d ON d.draw_year = p.draw_year AND d.issue_number = p.issue_number AND d.status = 1
-        WHERE p.deleted_at IS NULL AND p.hit_result = '待开奖' ORDER BY p.draw_date DESC LIMIT 200`,
+        WHERE p.deleted_at IS NULL AND p.hit_result = '待开奖'
+          AND p.prediction_content NOT IN ('不确定','不明确') ORDER BY p.draw_date DESC LIMIT 200`,
     );
     const [cnt] = await query<any>(`SELECT COUNT(*) n FROM prediction_record p
          JOIN draw_history d ON d.draw_year = p.draw_year AND d.issue_number = p.issue_number AND d.status = 1
-        WHERE p.deleted_at IS NULL AND p.hit_result = '待开奖'`);
+        WHERE p.deleted_at IS NULL AND p.hit_result = '待开奖'
+          AND p.prediction_content NOT IN ('不确定','不明确')`);
     return rows.length ? attach(warn('data.pred_pending_with_draw', '数据一致性', '历史预测已开奖但仍待开奖', 'P0', `${n(cnt?.n)} 条`, '在预测录入或平台信息执行「更新结果 / 重算历史命中」。'),
       rows.map((x) => ({ label: `#${x.id} ${x.platform_name} / ${x.channel_name ?? ''}`, extra: `${x.draw_date ?? ''} ${x.issue_number ?? ''}期` })))
       : ok('data.pred_pending_with_draw', '数据一致性', '历史预测已开奖但仍待开奖', 'P0', '无积压');

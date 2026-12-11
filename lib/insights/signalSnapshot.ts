@@ -6,6 +6,7 @@ import { buildTurning } from './turning';
 import { buildCompound } from './compound';
 import { buildSignalTable, type SignalRow } from './signalsTable';
 import { buildContrarian, type ContrarianPred } from './contrarian';
+import { isPlaceholderContent } from '../predictionValidate';
 import type { GradeBounds } from './signal';
 import type { NumberMeta } from '../lotteryMap';
 
@@ -36,12 +37,15 @@ export function buildSignalRows(
   for (const d of drawRows) if (d.z) zodiacOfDate[d.d] = d.z;
 
   type AllPred = SmartPred & { pt?: string };
-  const allPreds: AllPred[] = predsAllRaw.map((r) => ({
-    date: r.d, pid: Number(r.pid), platform: r.platform_name, channel: r.channel_name ?? '',
-    content: r.content, killed: r.killed, hit: r.h === '命中' ? true : r.h === '未命中' ? false : null, pt: r.pt,
-  }));
-  const predictionRows: PredictionRow[] = allPreds.map((r) => ({
-    pid: r.pid, type: r.pt as string, platform: r.platform, channel: r.channel, date: r.date, hit: r.hit === true,
+  const allPreds: AllPred[] = predsAllRaw
+    .filter((r) => !isPlaceholderContent(r.content))
+    .map((r) => ({
+      date: r.d, pid: Number(r.pid), platform: r.platform_name, channel: r.channel_name ?? '',
+      content: r.content, killed: r.killed, hit: r.h === '命中' ? true : r.h === '未命中' ? false : null, pt: r.pt,
+    }));
+  const predictionRows: PredictionRow[] = predsAllRaw.map((r) => ({
+    pid: Number(r.pid), type: r.pt as string, platform: r.platform_name, channel: r.channel_name ?? '',
+    date: r.d, hit: r.h === '命中', content: r.content, pending: r.h === '待开奖',
   }));
   const preds = allPreds.filter((r) => r.pt === '9肖');
   const latestByPid = new Map<number, { content: string; killed: string | null }>();

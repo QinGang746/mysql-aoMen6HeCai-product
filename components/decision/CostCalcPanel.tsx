@@ -15,6 +15,7 @@ import { SOFT_HEX } from '@/lib/util';
 import { colorOf, lunarYearOf, zodiacOf, ZODIAC_ORDER } from '@/lib/lotteryMap';
 import { normalizeNumbers, computeBet, summarizeBets, normNumber } from '@/lib/betCalc';
 import { ZodiacChip } from '@/components/insights/SmartBits';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 type Row = {
   id: number; userId: number; username: string; nickname: string | null;
@@ -48,6 +49,7 @@ const costFieldSx = {
 } as const;
 
 export default function CostCalcPanel() {
+  const confirm = useConfirm();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
   const [scope, setScope] = useState<'mine' | 'all'>(isAdmin ? 'all' : 'mine');
@@ -103,7 +105,7 @@ export default function CostCalcPanel() {
   useEffect(() => { setSelIds(new Set()); }, [scope, range, from, to, reload]); // 筛选/刷新后清空勾选
   const bulkDelete = async () => {
     if (!selIds.size) return;
-    if (!window.confirm(`删除选中的 ${selIds.size} 条测算记录？删除后不可恢复。`)) return;
+    if (!await confirm(`删除选中的 ${selIds.size} 条测算记录？删除后不可恢复。`, { danger: true })) return;
     setErr('');
     const res = await fetch(`/api/system/cost-calc/rows?ids=${[...selIds].join(',')}`, { method: 'DELETE' });
     const d = await res.json().catch(() => ({}));
@@ -130,7 +132,7 @@ export default function CostCalcPanel() {
   };
 
   const cleanup = async () => {
-    if (!window.confirm(`清理 30 天前历史？\n${isAdmin ? '将物理删除全部用户 30 天前的测算记录。' : '将物理删除你本人 30 天前的测算记录。'}\n此操作不可恢复。`)) return;
+    if (!await confirm(`清理 30 天前历史？\n${isAdmin ? '将物理删除全部用户 30 天前的测算记录。' : '将物理删除你本人 30 天前的测算记录。'}\n此操作不可恢复。`, { danger: true })) return;
     setErr('');
     const res = await fetch('/api/system/cost-calc/cleanup', { method: 'POST' });
     const d = await res.json().catch(() => ({}));

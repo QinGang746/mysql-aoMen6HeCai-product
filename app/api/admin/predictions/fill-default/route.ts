@@ -5,6 +5,7 @@ import { pool, query } from '@/lib/db';
 import { requireApiAuthAll } from '@/lib/auth/guard';
 import { clientIp } from '@/lib/auth/session';
 import { writeActionLog } from '@/lib/auth/actionLog';
+import { cacheInvalidate } from '@/lib/cache';
 import { ENTRY_TYPES } from '@/lib/entry';
 import { ENTRY_GROUPS, SHEET_ORDER, FOCUS_TAB, ALL_TAB } from '@/lib/platform';
 import { issueFor } from '@/lib/daynav';
@@ -91,6 +92,7 @@ export async function POST(req: NextRequest) {
     });
   } catch { /* 审计失败不影响结果 */ }
 
+  cacheInvalidate('platformCleanSummary');
   return NextResponse.json({
     ok: true, date, issue, candidates: plats.length, missing: missing.length, inserted, batch, insertedRows,
   }, { headers: NO_STORE });

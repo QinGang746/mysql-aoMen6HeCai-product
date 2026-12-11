@@ -1,0 +1,569 @@
+{
+  "created_at": "2026-12-11T03:48:29.304Z",
+  "purpose": "业务版重点关注下线(lottery_29)前备份",
+  "conf_menu": [
+    {
+      "id": 118,
+      "code": "overview.insights",
+      "parent_code": "group.overview",
+      "title": "重点关注",
+      "path": "/insights",
+      "menu_type": "item",
+      "menu_scope": "business",
+      "sort_order": 20,
+      "status": 1,
+      "mobile_visible": 1,
+      "created_at": "2026-11-19 16:45:30",
+      "updated_at": "2026-11-19 16:45:30"
+    },
+    {
+      "id": 119,
+      "code": "overview.insights.export",
+      "parent_code": "overview.insights",
+      "title": "导出 HTML",
+      "path": null,
+      "menu_type": "action",
+      "menu_scope": "business",
+      "sort_order": 90,
+      "status": 1,
+      "mobile_visible": 0,
+      "created_at": "2026-11-19 16:45:30",
+      "updated_at": "2026-11-19 16:45:30"
+    },
+    {
+      "id": 123,
+      "code": "overview.insights.overview",
+      "parent_code": "overview.insights",
+      "title": "总览",
+      "path": null,
+      "menu_type": "tab",
+      "menu_scope": "business",
+      "sort_order": 21,
+      "status": 1,
+      "mobile_visible": 1,
+      "created_at": "2026-11-20 17:54:20",
+      "updated_at": "2026-11-20 18:25:08"
+    },
+    {
+      "id": 124,
+      "code": "overview.insights.omission",
+      "parent_code": "overview.insights",
+      "title": "遗漏信号",
+      "path": null,
+      "menu_type": "tab",
+      "menu_scope": "business",
+      "sort_order": 22,
+      "status": 1,
+      "mobile_visible": 1,
+      "created_at": "2026-11-20 17:54:20",
+      "updated_at": "2026-11-20 18:25:08"
+    },
+    {
+      "id": 125,
+      "code": "overview.insights.streak",
+      "parent_code": "overview.insights",
+      "title": "平台连势",
+      "path": null,
+      "menu_type": "tab",
+      "menu_scope": "business",
+      "sort_order": 23,
+      "status": 1,
+      "mobile_visible": 1,
+      "created_at": "2026-11-20 17:54:20",
+      "updated_at": "2026-11-20 18:25:08"
+    },
+    {
+      "id": 126,
+      "code": "overview.insights.consensus",
+      "parent_code": "overview.insights",
+      "title": "群体智能",
+      "path": null,
+      "menu_type": "tab",
+      "menu_scope": "business",
+      "sort_order": 24,
+      "status": 1,
+      "mobile_visible": 1,
+      "created_at": "2026-11-20 17:54:20",
+      "updated_at": "2026-11-20 18:25:08"
+    },
+    {
+      "id": 127,
+      "code": "overview.insights.turning",
+      "parent_code": "overview.insights",
+      "title": "平台拐点",
+      "path": null,
+      "menu_type": "tab",
+      "menu_scope": "business",
+      "sort_order": 25,
+      "status": 1,
+      "mobile_visible": 1,
+      "created_at": "2026-11-20 17:54:20",
+      "updated_at": "2026-11-20 18:25:08"
+    },
+    {
+      "id": 128,
+      "code": "overview.insights.compound",
+      "parent_code": "overview.insights",
+      "title": "复合遗漏",
+      "path": null,
+      "menu_type": "tab",
+      "menu_scope": "business",
+      "sort_order": 26,
+      "status": 1,
+      "mobile_visible": 1,
+      "created_at": "2026-11-20 17:54:20",
+      "updated_at": "2026-11-20 18:25:09"
+    },
+    {
+      "id": 129,
+      "code": "overview.insights.calendar",
+      "parent_code": "overview.insights",
+      "title": "日历效应",
+      "path": null,
+      "menu_type": "tab",
+      "menu_scope": "business",
+      "sort_order": 27,
+      "status": 1,
+      "mobile_visible": 1,
+      "created_at": "2026-11-20 17:54:20",
+      "updated_at": "2026-11-20 18:25:09"
+    },
+    {
+      "id": 130,
+      "code": "overview.insights.backtest",
+      "parent_code": "overview.insights",
+      "title": "策略回测",
+      "path": null,
+      "menu_type": "tab",
+      "menu_scope": "business",
+      "sort_order": 28,
+      "status": 1,
+      "mobile_visible": 1,
+      "created_at": "2026-11-20 17:54:20",
+      "updated_at": "2026-11-20 18:25:09"
+    },
+    {
+      "id": 131,
+      "code": "overview.insights.settings",
+      "parent_code": "overview.insights",
+      "title": "阈值设置",
+      "path": null,
+      "menu_type": "action",
+      "menu_scope": "business",
+      "sort_order": 85,
+      "status": 1,
+      "mobile_visible": 1,
+      "created_at": "2026-11-20 17:54:20",
+      "updated_at": "2026-11-20 18:25:09"
+    }
+  ],
+  "conf_user_menu": [
+    {
+      "id": 402,
+      "user_id": 6,
+      "menu_code": "overview.insights",
+      "created_at": "2026-11-26 19:42:04",
+      "created_by": 2
+    },
+    {
+      "id": 415,
+      "user_id": 46,
+      "menu_code": "overview.insights",
+      "created_at": "2026-11-28 17:41:26",
+      "created_by": 2
+    },
+    {
+      "id": 443,
+      "user_id": 3,
+      "menu_code": "overview.insights",
+      "created_at": "2026-12-09 09:33:33",
+      "created_by": 2
+    },
+    {
+      "id": 433,
+      "user_id": 46,
+      "menu_code": "overview.insights.backtest",
+      "created_at": "2026-11-28 17:41:26",
+      "created_by": 2
+    },
+    {
+      "id": 451,
+      "user_id": 3,
+      "menu_code": "overview.insights.backtest",
+      "created_at": "2026-12-09 09:33:33",
+      "created_by": 2
+    },
+    {
+      "id": 432,
+      "user_id": 46,
+      "menu_code": "overview.insights.calendar",
+      "created_at": "2026-11-28 17:41:26",
+      "created_by": 2
+    },
+    {
+      "id": 450,
+      "user_id": 3,
+      "menu_code": "overview.insights.calendar",
+      "created_at": "2026-12-09 09:33:33",
+      "created_by": 2
+    },
+    {
+      "id": 431,
+      "user_id": 46,
+      "menu_code": "overview.insights.compound",
+      "created_at": "2026-11-28 17:41:26",
+      "created_by": 2
+    },
+    {
+      "id": 449,
+      "user_id": 3,
+      "menu_code": "overview.insights.compound",
+      "created_at": "2026-12-09 09:33:33",
+      "created_by": 2
+    },
+    {
+      "id": 404,
+      "user_id": 6,
+      "menu_code": "overview.insights.consensus",
+      "created_at": "2026-11-26 19:42:04",
+      "created_by": 2
+    },
+    {
+      "id": 429,
+      "user_id": 46,
+      "menu_code": "overview.insights.consensus",
+      "created_at": "2026-11-28 17:41:26",
+      "created_by": 2
+    },
+    {
+      "id": 447,
+      "user_id": 3,
+      "menu_code": "overview.insights.consensus",
+      "created_at": "2026-12-09 09:33:33",
+      "created_by": 2
+    },
+    {
+      "id": 425,
+      "user_id": 46,
+      "menu_code": "overview.insights.export",
+      "created_at": "2026-11-28 17:41:26",
+      "created_by": 2
+    },
+    {
+      "id": 453,
+      "user_id": 3,
+      "menu_code": "overview.insights.export",
+      "created_at": "2026-12-09 09:33:33",
+      "created_by": 2
+    },
+    {
+      "id": 427,
+      "user_id": 46,
+      "menu_code": "overview.insights.omission",
+      "created_at": "2026-11-28 17:41:26",
+      "created_by": 2
+    },
+    {
+      "id": 445,
+      "user_id": 3,
+      "menu_code": "overview.insights.omission",
+      "created_at": "2026-12-09 09:33:33",
+      "created_by": 2
+    },
+    {
+      "id": 426,
+      "user_id": 46,
+      "menu_code": "overview.insights.overview",
+      "created_at": "2026-11-28 17:41:26",
+      "created_by": 2
+    },
+    {
+      "id": 444,
+      "user_id": 3,
+      "menu_code": "overview.insights.overview",
+      "created_at": "2026-12-09 09:33:33",
+      "created_by": 2
+    },
+    {
+      "id": 434,
+      "user_id": 46,
+      "menu_code": "overview.insights.settings",
+      "created_at": "2026-11-28 17:41:26",
+      "created_by": 2
+    },
+    {
+      "id": 452,
+      "user_id": 3,
+      "menu_code": "overview.insights.settings",
+      "created_at": "2026-12-09 09:33:33",
+      "created_by": 2
+    },
+    {
+      "id": 428,
+      "user_id": 46,
+      "menu_code": "overview.insights.streak",
+      "created_at": "2026-11-28 17:41:26",
+      "created_by": 2
+    },
+    {
+      "id": 446,
+      "user_id": 3,
+      "menu_code": "overview.insights.streak",
+      "created_at": "2026-12-09 09:33:33",
+      "created_by": 2
+    },
+    {
+      "id": 405,
+      "user_id": 6,
+      "menu_code": "overview.insights.turning",
+      "created_at": "2026-11-26 19:42:04",
+      "created_by": 2
+    },
+    {
+      "id": 430,
+      "user_id": 46,
+      "menu_code": "overview.insights.turning",
+      "created_at": "2026-11-28 17:41:26",
+      "created_by": 2
+    },
+    {
+      "id": 448,
+      "user_id": 3,
+      "menu_code": "overview.insights.turning",
+      "created_at": "2026-12-09 09:33:33",
+      "created_by": 2
+    }
+  ],
+  "conf_insight_rule": [
+    {
+      "id": 1,
+      "rule_key": "omission.number",
+      "rule_group": "omission",
+      "category": "number",
+      "label": "号码遗漏",
+      "threshold": 120,
+      "enabled": 1,
+      "sort_order": 10,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 12:47:30"
+    },
+    {
+      "id": 2,
+      "rule_key": "omission.zodiac",
+      "rule_group": "omission",
+      "category": "zodiac",
+      "label": "生肖遗漏",
+      "threshold": 30,
+      "enabled": 1,
+      "sort_order": 20,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 10:45:34"
+    },
+    {
+      "id": 3,
+      "rule_key": "omission.color",
+      "rule_group": "omission",
+      "category": "color",
+      "label": "波色遗漏",
+      "threshold": 15,
+      "enabled": 1,
+      "sort_order": 30,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 12:47:30"
+    },
+    {
+      "id": 4,
+      "rule_key": "omission.head",
+      "rule_group": "omission",
+      "category": "head",
+      "label": "头数遗漏",
+      "threshold": 15,
+      "enabled": 1,
+      "sort_order": 40,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 12:47:30"
+    },
+    {
+      "id": 5,
+      "rule_key": "omission.tail",
+      "rule_group": "omission",
+      "category": "tail",
+      "label": "尾数遗漏",
+      "threshold": 35,
+      "enabled": 1,
+      "sort_order": 50,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 12:47:30"
+    },
+    {
+      "id": 6,
+      "rule_key": "omission.wuxing",
+      "rule_group": "omission",
+      "category": "wuxing",
+      "label": "五行遗漏",
+      "threshold": 15,
+      "enabled": 1,
+      "sort_order": 60,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 12:47:30"
+    },
+    {
+      "id": 7,
+      "rule_key": "omission.size",
+      "rule_group": "omission",
+      "category": "size",
+      "label": "大小遗漏",
+      "threshold": 10,
+      "enabled": 1,
+      "sort_order": 70,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 12:47:30"
+    },
+    {
+      "id": 8,
+      "rule_key": "omission.parity",
+      "rule_group": "omission",
+      "category": "parity",
+      "label": "单双遗漏",
+      "threshold": 10,
+      "enabled": 1,
+      "sort_order": 80,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 12:47:30"
+    },
+    {
+      "id": 9,
+      "rule_key": "streak.hit",
+      "rule_group": "streak",
+      "category": null,
+      "label": "平台连中",
+      "threshold": 20,
+      "enabled": 1,
+      "sort_order": 90,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 15:54:44"
+    },
+    {
+      "id": 10,
+      "rule_key": "streak.miss",
+      "rule_group": "streak",
+      "category": null,
+      "label": "平台连断",
+      "threshold": 4,
+      "enabled": 1,
+      "sort_order": 100,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 10:45:34"
+    },
+    {
+      "id": 12,
+      "rule_key": "consensus.hot",
+      "rule_group": "consensus",
+      "category": "hot",
+      "label": "共识极热·被荐占比(%)",
+      "threshold": 88,
+      "enabled": 1,
+      "sort_order": 110,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 12:47:30"
+    },
+    {
+      "id": 13,
+      "rule_key": "consensus.cold",
+      "rule_group": "consensus",
+      "category": "cold",
+      "label": "共识极冷·被荐占比(%)",
+      "threshold": 70,
+      "enabled": 1,
+      "sort_order": 120,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 16:30:57"
+    },
+    {
+      "id": 14,
+      "rule_key": "consensus.divergence",
+      "rule_group": "consensus",
+      "category": "divergence",
+      "label": "派系分歧·高低派差(百分点)",
+      "threshold": 45,
+      "enabled": 1,
+      "sort_order": 130,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 12:47:30"
+    },
+    {
+      "id": 15,
+      "rule_key": "turning.deviation",
+      "rule_group": "turning",
+      "category": "winrate",
+      "label": "胜率火热·正偏离(百分点)",
+      "threshold": 20,
+      "enabled": 1,
+      "sort_order": 140,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 16:39:49"
+    },
+    {
+      "id": 16,
+      "rule_key": "compound.omission",
+      "rule_group": "compound",
+      "category": "compound",
+      "label": "复合遗漏·二元组合(期)",
+      "threshold": 100,
+      "enabled": 1,
+      "sort_order": 150,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 12:58:09"
+    },
+    {
+      "id": 17,
+      "rule_key": "calendar.position",
+      "rule_group": "calendar",
+      "category": "position",
+      "label": "位置遗漏·正码/特码位(期)",
+      "threshold": 15,
+      "enabled": 1,
+      "sort_order": 160,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 12:47:30"
+    },
+    {
+      "id": 18,
+      "rule_key": "backtest.stoploss",
+      "rule_group": "backtest",
+      "category": "stoploss",
+      "label": "倍投熔断·占本金(%)",
+      "threshold": 20,
+      "enabled": 1,
+      "sort_order": 170,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 12:47:30"
+    },
+    {
+      "id": 19,
+      "rule_key": "turning.deviation.cliff",
+      "rule_group": "turning",
+      "category": "cliff",
+      "label": "胜率断崖·负偏离(百分点)",
+      "threshold": 45,
+      "enabled": 1,
+      "sort_order": 145,
+      "updated_by": 2,
+      "updated_at": "2026-11-20 17:34:37"
+    }
+  ],
+  "conf_system_setting": [
+    {
+      "setting_key": "insight_grade_bounds",
+      "setting_value": "{\"low\":{\"watch\":90,\"high\":130},\"standard\":{\"watch\":75,\"high\":110},\"high\":{\"watch\":50,\"high\":100}}",
+      "updated_by": 2,
+      "updated_at": "2026-11-20 16:13:11"
+    },
+    {
+      "setting_key": "insight_sensitivity",
+      "setting_value": "standard",
+      "updated_by": 2,
+      "updated_at": "2026-11-20 14:05:31"
+    }
+  ]
+}

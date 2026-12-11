@@ -2,6 +2,8 @@
 // 口径：只看特码；遗漏 = 截至最新一期连续未开出的期数。
 
 import { numberMapOf, pad2, type NumberMeta } from './lotteryMap';
+import { isPlaceholderContent } from './predictionValidate';
+import { computeStreakStats } from './streak';
 
 export const INSIGHT_ZODIACS = '鼠牛虎兔龙蛇马羊猴鸡狗猪'.split('');
 export const INSIGHT_WUXINGS = ['金', '木', '水', '火', '土'];
@@ -264,6 +266,8 @@ export type PredictionRow = {
   channel: string;
   date: string;
   hit: boolean;
+  content?: string | null; // 占位内容（不确定）在连中里中断、在连断里忽略
+  pending?: boolean;       // 真实预测但未结算：跳过
 };
 
 export type StreakSignal = {
@@ -291,27 +295,24 @@ export type StreakSignal = {
   score: number;
 };
 
-type Run = { hit: boolean; len: number; end: number; endDate: string };
-
-function runsOf(rows: PredictionRow[]): Run[] {
-  const runs: Run[] = [];
-  let r = 0;
-  for (let i = 0; i < rows.length; i++) {
-    r = i > 0 && rows[i].hit === rows[i - 1].hit ? r + 1 : 1;
-    if (i === rows.length - 1 || rows[i + 1].hit !== rows[i].hit) {
-      runs.push({ hit: rows[i].hit, len: r, end: i, endDate: rows[i].date });
-    }
-  }
-  return runs;
-}
-
-const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+// predict_type（中文）→ 阈值存储键（streak.type.*）里的短码。
+// 早期直接拼中文（streak.type.9肖）匹配不到 streak.type.9x，导致按类型阈值一直走全局兜底。
+const STREAK_TYPE_KEYS: Record<string, string> = {
+  '9肖': '9x', '8肖': '8x', '7肖': '7x', '6肖': '6x', '5肖': '5x', '4肖': '4x', '3肖': '3x', '2肖': '2x',
+  '大小': 'size', '单双': 'parity', '波色': 'color', '家野': 'jiaye',
+};
 
 // 平台连势：按平台（platform_id）汇总已结算记录；当前连势以最新一条记录为准
 export function buildStreakSignals(rows: PredictionRow[], latestDate: string, rules: InsightRule[], sensitivity: InsightSensitivity = DEFAULT_SENSITIVITY, opts?: { replay?: boolean }): StreakSignal[] {
   const hitRule = rules.find((r) => r.key === 'streak.hit');
   const missRule = rules.find((r) => r.key === 'streak.miss');
-  const typeOf = (t: string, miss: boolean) => rules.find((r) => r.key === `streak.type.${t}${miss ? '.miss' : ''}`);
+  const typeOf = (t: string, miss: boolean) => {
+    const suffix = miss ? '.miss' : '';
+    const key = STREAK_TYPE_KEYS[t];
+    // 兼容两种历史键：streak.type.9x（现行）和 streak.type.9肖（早期手工 SQL）
+    return rules.find((r) => r.key === `streak.type.${key ?? t}${suffix}`)
+      ?? rules.find((r) => r.key === `streak.type.${t}${suffix}`);
+  };
   const byPlatform = new Map<number, PredictionRow[]>();
   for (const r of rows) {
     const arr = byPlatform.get(r.pid) ?? [];
@@ -324,19 +325,25 @@ export function buildStreakSignals(rows: PredictionRow[], latestDate: string, ru
     list.sort((a, b) => a.date.localeCompare(b.date));
     const n = list.length;
     if (!n) continue;
-    const last = list[n - 1];
-    const currentHit = last.hit;
-    let current = 1;
-    for (let i = n - 2; i >= 0 && list[i].hit === currentHit; i--) current++;
-    const runs = runsOf(list);
-    const hitRuns = runs.filter((r) => r.hit);
-    const missRuns = runs.filter((r) => !r.hit);
-    // 平均值排除“当前还没结束”的那一段，避免被正在进行的连势拉偏
-    const completedHit = hitRuns.filter((r) => !(currentHit && r.end === n - 1));
-    const completedMiss = missRuns.filter((r) => !(!currentHit && r.end === n - 1));
-    const maxHitRun = hitRuns.reduce<Run | null>((best, r) => (!best || r.len >= best.len ? r : best), null);
-    const maxMissRun = missRuns.reduce<Run | null>((best, r) => (!best || r.len >= best.len ? r : best), null);
-    const hits = list.filter((r) => r.hit).length;
+    const stats = computeStreakStats(list.map((r) => ({
+      hit: r.hit,
+      placeholder: isPlaceholderContent(r.content),
+      pending: !!r.pending,
+    })));
+    // 只有占位/未结算的渠道没有有效连势，不进入列表
+    if (!stats.valid) continue;
+    // 当前状态/阈值仍以最后一条「真实已结算」记录为准；占位和待开奖不参与 active 判断
+    let last = list[n - 1];
+    for (let i = n - 1; i >= 0; i--) {
+      const r = list[i];
+      if (r.pending || isPlaceholderContent(r.content)) continue;
+      last = r;
+      break;
+    }
+    const current = stats.current;
+    const currentHit = stats.currentStatus === 'hit';
+    const maxHitDate = stats.maxHitEndIndex >= 0 ? list[stats.maxHitEndIndex]?.date ?? null : null;
+    const maxMissDate = stats.maxMissEndIndex >= 0 ? list[stats.maxMissEndIndex]?.date ?? null : null;
     // 历史回放（until）：该渠道最后一条预测 ≤ 所选日期即视为当日有效状态；
     // 实时视图仍要求最近记录日期 = 最新开奖日，避免展示已停更渠道。
     const active = opts?.replay ? true : last.date === latestDate;
@@ -357,11 +364,11 @@ export function buildStreakSignals(rows: PredictionRow[], latestDate: string, ru
       || (!currentHit && current >= Math.max(1, thresholdMiss - preset.watchMissOffset))
     );
     const level: SignalLevel = hitSignal || missSignal
-      ? ((hitSignal && (current >= thresholdHit * preset.highHitMultiple || current === maxHitRun?.len))
-        || (missSignal && (current >= thresholdMiss * preset.highMissMultiple || current === maxMissRun?.len)) ? 'high' : 'medium')
+      ? ((hitSignal && (current >= thresholdHit * preset.highHitMultiple || current === stats.maxHit))
+        || (missSignal && (current >= thresholdMiss * preset.highMissMultiple || current === stats.maxMiss)) ? 'high' : 'medium')
       : watch ? 'watch' : 'none';
     const score = (level === 'high' ? 1000 : level === 'medium' ? 700 : level === 'watch' ? 400 : 0)
-      + Math.min(200, current) + (hits / n) * 50;
+      + Math.min(200, current) + (stats.hits / stats.valid) * 50;
 
     out.push({
       id: pid,
@@ -370,14 +377,14 @@ export function buildStreakSignals(rows: PredictionRow[], latestDate: string, ru
       channel: last.channel,
       current,
       currentHit,
-      averageHit: mean(completedHit.map((r) => r.len)),
-      averageMiss: mean(completedMiss.map((r) => r.len)),
-      maxHit: maxHitRun?.len ?? 0,
-      maxMiss: maxMissRun?.len ?? 0,
-      maxHitDate: maxHitRun?.endDate ?? null,
-      maxMissDate: maxMissRun?.endDate ?? null,
-      hitRate: n ? hits / n : 0,
-      sample: n,
+      averageHit: stats.averageHit,
+      averageMiss: stats.averageMiss,
+      maxHit: stats.maxHit,
+      maxMiss: stats.maxMiss,
+      maxHitDate,
+      maxMissDate,
+      hitRate: stats.hits / stats.valid,
+      sample: stats.valid,
       lastDate: last.date,
       active,
       thresholdHit,

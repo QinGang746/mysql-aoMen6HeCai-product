@@ -13,7 +13,7 @@ import type { SmartLevel } from '@/lib/insights/signal';
 // 接口在 ConsensusResult 之外还会返回 rules（用于联动阈值展示）
 type Data = ConsensusResult & { rules: { key: string; threshold: number; enabled: boolean }[] };
 
-export default function ConsensusPanel({ reload = 0, apiBase = '/api/insights', until = '' }: { reload?: number; apiBase?: string; until?: string }) {
+export default function ConsensusPanel({ reload = 0, apiBase = '/api/system/insights', until = '' }: { reload?: number; apiBase?: string; until?: string }) {
   const { data, loading, error } = useApi<Data>(`${apiBase}/smart/consensus?r=${reload}&until=${until}`);
 
   // 默认展示全部 12 生肖

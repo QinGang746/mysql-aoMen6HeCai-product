@@ -177,6 +177,7 @@ function SourcesTab({ perms, canPlatformEdit }: { perms: string[]; canPlatformEd
   const { data, loading, error } = useApi<{ channels: Channel[] }>(`/api/system/autofetch/sources?r=${nonce}`);
   const [plat, setPlat] = useState<string[]>([]);
   const [enabledFilter, setEnabledFilter] = useState<'all' | 'on' | 'off'>('all');
+  const [platStatusFilter, setPlatStatusFilter] = useState<'all' | 'on' | 'off'>('all');
   const [type, setType] = useState<string[]>([]);
   const [sheet, setSheet] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
@@ -281,13 +282,14 @@ function SourcesTab({ perms, canPlatformEdit }: { perms: string[]; canPlatformEd
   const sheets = useMemo(() => [...new Set(channels.map((c) => c.sourceSheet).filter(Boolean))], [channels]);
   const shown = channels.filter((c) => {
     return (enabledFilter === 'all' ? true : enabledFilter === 'on' ? c.apiEnabled : !c.apiEnabled)
+      && (platStatusFilter === 'all' ? true : platStatusFilter === 'on' ? c.platStatus === 1 : c.platStatus !== 1)
       && (!plat.length || plat.includes(c.platName))
       && (!type.length || type.includes(c.predictType))
       && (!sheet.length || sheet.includes(c.sourceSheet))
       && (!tags.length || (tags.includes('未打标') && !c.fetchTag) || (!!c.fetchTag && tags.includes(c.fetchTag)))
       && (!q.trim() || c.channelName.toLowerCase().includes(q.trim().toLowerCase()) || c.platName.toLowerCase().includes(q.trim().toLowerCase()));
   });
-  useEffect(() => { setPage(0); setSelectedIds([]); }, [enabledFilter, plat, type, sheet, tags, q, data]);
+  useEffect(() => { setPage(0); setSelectedIds([]); }, [enabledFilter, platStatusFilter, plat, type, sheet, tags, q, data]);
   const totalPages = Math.max(1, Math.ceil(shown.length / pageSize));
   const safePage = Math.min(page, totalPages - 1);
   const pagedShown = shown.slice(safePage * pageSize, (safePage + 1) * pageSize);
@@ -357,7 +359,7 @@ function SourcesTab({ perms, canPlatformEdit }: { perms: string[]; canPlatformEd
               </span>
             </Tooltip>
           )}
-          <button className="ins-toggle" onClick={() => { setType([]); setSheet([]); setPlat([]); setTags([]); setEnabledFilter('all'); setQ(''); }}
+          <button className="ins-toggle" onClick={() => { setType([]); setSheet([]); setPlat([]); setTags([]); setEnabledFilter('all'); setPlatStatusFilter('all'); setQ(''); }}
             style={{ background: '#eef3fa', borderColor: '#b9cdea', color: '#2f5fa8' }}>重置</button>
         </div>
       </div>
@@ -369,6 +371,12 @@ function SourcesTab({ perms, canPlatformEdit }: { perms: string[]; canPlatformEd
           ['all', '全部'], ['on', '已开启'], ['off', '未开启'],
         ] as const).map(([k, label]) => (
           <button key={k} className={`ins-toggle ${enabledFilter === k ? 'on' : ''}`} onClick={() => setEnabledFilter(k)}>{label}</button>
+        ))}
+        <span className="ins-muted" style={{ margin: '0 2px 0 10px' }}>平台状态:</span>
+        {([
+          ['all', '全部'], ['on', '启用'], ['off', '停用'],
+        ] as const).map(([k, label]) => (
+          <button key={k} className={`ins-toggle ${platStatusFilter === k ? 'on' : ''}`} onClick={() => setPlatStatusFilter(k)}>{label}</button>
         ))}
         <Select multiple size="small" displayEmpty value={type} onChange={(e) => setType(e.target.value as string[])}
           renderValue={(sel) => sel.length ? sel.join('、') : '全部类型'}

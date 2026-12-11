@@ -76,14 +76,15 @@ export async function GET(req: Request) {
 
     const predictionRows = (await query<any>(
       `SELECT platform_id pid, predict_type t, platform_name p, channel_name c,
-              DATE_FORMAT(draw_date,'%Y-%m-%d') d, hit_result h
+              DATE_FORMAT(draw_date,'%Y-%m-%d') d, hit_result h, prediction_content pc
          FROM prediction_record
         WHERE deleted_at IS NULL AND platform_id IS NOT NULL
-          AND hit_result IN ('命中','未命中') ${until ? untilSql : ''}
+          AND hit_result IN ('命中','未命中','待开奖') ${until ? untilSql : ''}
         ORDER BY platform_id, draw_date, id`,
       untilArgs,
     )).map<PredictionRow>((r) => ({
       pid: Number(r.pid), type: r.t, platform: r.p, channel: r.c ?? '', date: r.d, hit: r.h === '命中',
+      content: r.pc, pending: r.h === '待开奖',
     }));
 
     const streaks = buildStreakSignals(predictionRows, latest.date, rules, sensitivity, { replay: !!until });

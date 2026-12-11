@@ -9,6 +9,7 @@ import {
 import Close from '@mui/icons-material/Close';
 import { useApi } from '@/components/useApi';
 import { SOFT_HEX } from '@/lib/util';
+import { isPlaceholderContent } from '@/lib/predictionValidate';
 
 type Data = {
   platformId: number; channel: string | null; month: string | null;
@@ -94,7 +95,9 @@ export default function PredictionHistoryDialog({
                   {rows.length === 0 && (
                     <TableRow><TableCell colSpan={9} align="center" sx={{ color: '#8a94a3', py: 3 }}>该月暂无预测记录</TableCell></TableRow>
                   )}
-                  {rows.map((r, i) => (
+                  {rows.map((r, i) => {
+                    const skip = isPlaceholderContent(r.content);
+                    return (
                     <TableRow key={r.id} hover>
                       <TableCell align="center" sx={{ color: '#6b7788' }}>{i + 1}</TableCell>
                       <TableCell>{r.date}</TableCell>
@@ -111,14 +114,15 @@ export default function PredictionHistoryDialog({
                         })() : '—'}
                       </TableCell>
                       <TableCell title={r.content ?? ''} sx={{
-                        width: 160, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', color: '#4a5563',
-                        bgcolor: r.hit === '未命中' ? '#d9d9d9' : undefined,
+                        width: 160, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', color: skip ? '#9aa5b1' : '#4a5563',
+                        fontStyle: skip ? 'italic' : undefined,
+                        bgcolor: !skip && r.hit === '未命中' ? '#d9d9d9' : undefined,
                       }}>{r.content || '—'}</TableCell>
                       <TableCell align="center" sx={{
-                        bgcolor: r.hit === '命中' ? '#b7df8a' : r.hit === '未命中' ? '#ffb2b2' : '#ffe9a8',
-                        color: '#4a5563',
+                        bgcolor: skip ? '#f1f3f7' : r.hit === '命中' ? '#b7df8a' : r.hit === '未命中' ? '#ffb2b2' : '#ffe9a8',
+                        color: skip ? '#6b7788' : '#4a5563',
                         fontWeight: 400,
-                      }}>{r.hit || '—'}</TableCell>
+                      }}>{skip ? '不计' : (r.hit || '—')}</TableCell>
                       <TableCell title={r.killed ?? ''} sx={{ width: 150, maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', color: '#6b7788' }}>{r.killed || '—'}</TableCell>
                       <TableCell align="center">
                         <Tooltip title="截至该期的历史最大连中"><span>{r.maxHit}</span></Tooltip>
@@ -127,7 +131,8 @@ export default function PredictionHistoryDialog({
                         <Tooltip title="截至该期的历史最大连断"><span>{r.maxMiss}</span></Tooltip>
                       </TableCell>
                     </TableRow>
-                  ))}
+                    );
+                  })}
                 </TableBody>
               </Table>
             </Box>

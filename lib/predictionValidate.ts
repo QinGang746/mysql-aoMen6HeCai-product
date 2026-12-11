@@ -17,6 +17,8 @@ const bad = (reason: string, suggestion = '人工修正或补默认值'): Predic
 /** 当前系统合法占位值；「不明确」是旧占位值，列为待清洗 */
 export const isPlaceholder = (v: string | null | undefined) => String(v ?? '').trim() === '不确定';
 export const isLegacyPlaceholder = (v: string | null | undefined) => String(v ?? '').trim() === '不明确';
+/** 占位值不参与命中/连势统计（补默认值、历史导入都可能写入） */
+export const isPlaceholderContent = (v: string | null | undefined) => isPlaceholder(v) || isLegacyPlaceholder(v);
 
 /** 家野统一存「家禽 / 野兽」 */
 export function normalizeJiaYe(type: string, content: string | null): string | null {

@@ -43,12 +43,12 @@ export async function GET() {
     for (const t of STREAK_TYPE_RULES) {
       if (!have.has(t.key)) {
         const v = vals.get(t.key) ?? { threshold: t.hit, enabled: true };
-        rows.push({ rule_key: t.key, rule_group: 'streak', category: null, label: `${t.label}（连中）`, threshold: v.threshold, enabled: v.enabled ? 1 : 0, sort_order: 95 });
+        rows.push({ rule_key: t.key, rule_group: 'streak', category: null, label: `${t.type} 连中`, threshold: v.threshold, enabled: v.enabled ? 1 : 0, sort_order: 95 });
       }
       const missKey = `${t.key}.miss`;
       if (!have.has(missKey)) {
         const v = vals.get(missKey) ?? { threshold: t.miss, enabled: true };
-        rows.push({ rule_key: missKey, rule_group: 'streak', category: null, label: `${t.label}（连断）`, threshold: v.threshold, enabled: v.enabled ? 1 : 0, sort_order: 96 });
+        rows.push({ rule_key: missKey, rule_group: 'streak', category: null, label: `${t.type} 连断`, threshold: v.threshold, enabled: v.enabled ? 1 : 0, sort_order: 96 });
       }
     }
     const sens = await query<{ setting_value: string }>(

@@ -75,12 +75,17 @@ export const EXTRA_SYS_RULES: ExtraRuleDef[] = [
 ];
 
 // 平台连势按预测类型区分阈值（4肖命中率高、连断更长，不能和 9肖共用一套）
+// key 里的 9x/size 等是历史存储键；中文 type 用于和 prediction_record.predict_type 对齐。
 export const STREAK_TYPE_RULES: { key: string; type: string; label: string; hit: number; miss: number }[] = [
-  { key: 'streak.type.9x', type: '9肖', label: '9肖 连中/连断', hit: 15, miss: 3 },
-  { key: 'streak.type.8x', type: '8肖', label: '8肖 连中/连断', hit: 18, miss: 4 },
-  { key: 'streak.type.7x', type: '7肖', label: '7肖 连中/连断', hit: 20, miss: 5 },
-  { key: 'streak.type.6x', type: '6肖', label: '6肖 连中/连断', hit: 22, miss: 6 },
-  { key: 'streak.type.4x', type: '4肖', label: '4肖 连中/连断', hit: 25, miss: 8 },
+  { key: 'streak.type.9x', type: '9肖', label: '9肖', hit: 15, miss: 3 },
+  { key: 'streak.type.8x', type: '8肖', label: '8肖', hit: 18, miss: 4 },
+  { key: 'streak.type.7x', type: '7肖', label: '7肖', hit: 20, miss: 5 },
+  { key: 'streak.type.6x', type: '6肖', label: '6肖', hit: 22, miss: 6 },
+  { key: 'streak.type.4x', type: '4肖', label: '4肖', hit: 25, miss: 8 },
+  { key: 'streak.type.size', type: '大小', label: '大小', hit: 9, miss: 6 },
+  { key: 'streak.type.parity', type: '单双', label: '单双', hit: 9, miss: 6 },
+  { key: 'streak.type.color', type: '波色', label: '波色', hit: 10, miss: 6 },
+  { key: 'streak.type.jiaye', type: '家野', label: '家野', hit: 8, miss: 6 },
 ];
 
 // 读取内置规则的当前值（threshold/enabled）
@@ -138,8 +143,8 @@ export async function loadContrarianRule(): Promise<{ threshold: number; enabled
 
 function withExtraSysRules(list: InsightRule[], vals: Map<string, { threshold: number; enabled: boolean }>): InsightRule[] {
   const have = new Set(list.map((r) => r.key));
-  const typeRules = STREAK_TYPE_RULES.map((t) => ({ key: t.key, label: `${t.label}（连中）`, def: t.hit, sortOrder: 95, group: 'streak' as const }));
-  const missRules = STREAK_TYPE_RULES.map((t) => ({ key: `${t.key}.miss`, label: `${t.label}（连断）`, def: t.miss, sortOrder: 96, group: 'streak' as const }));
+  const typeRules = STREAK_TYPE_RULES.map((t) => ({ key: t.key, label: `${t.type} 连中`, def: t.hit, sortOrder: 95, group: 'streak' as const }));
+  const missRules = STREAK_TYPE_RULES.map((t) => ({ key: `${t.key}.miss`, label: `${t.type} 连断`, def: t.miss, sortOrder: 96, group: 'streak' as const }));
   const extra = [...EXTRA_SYS_RULES, ...typeRules, ...missRules]
     .filter((e) => !have.has(e.key))
     .map((e) => {
@@ -181,5 +186,6 @@ export function invalidateSysRuleCache() {
   cacheInvalidate('extraRules');
   cacheInvalidate('sysSens');
   cacheInvalidate('sysBounds');
+  cacheInvalidate('sysInsights:'); // 一期聚合（含按类型阈值）保存后立即重算，不等 30s TTL
   cacheInvalidate('signals:'); // 信号总表 30s 快照依赖规则（停用明灯等需立即生效）
 }

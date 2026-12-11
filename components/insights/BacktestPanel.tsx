@@ -10,7 +10,7 @@ import type { BacktestRow } from '@/lib/insights/backtest';
 
 type Data = { rows: BacktestRow[]; stoploss: number; rules: unknown[]; sensitivity: string; generatedAt: string };
 
-export default function BacktestPanel({ reload = 0, apiBase = '/api/insights', until = '' }: { reload?: number; apiBase?: string; until?: string }) {
+export default function BacktestPanel({ reload = 0, apiBase = '/api/system/insights', until = '' }: { reload?: number; apiBase?: string; until?: string }) {
   const { data, loading, error } = useApi<Data>(`${apiBase}/smart/backtest?r=${reload}&until=${until}`);
   // 倍投熔断计算器（纯前端）
   const [chase, setChase] = useState(10);       // 已连续追击（遗漏）期数

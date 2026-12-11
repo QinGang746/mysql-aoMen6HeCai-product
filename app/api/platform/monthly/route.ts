@@ -50,7 +50,7 @@ export async function GET(req: Request) {
     const draws = await query<any>(
       `SELECT draw_year, issue_number, draw_date, special_number, special_zodiac, special_color, special_wuxing
        FROM draw_history WHERE status = 1 AND draw_date >= ? AND draw_date < ? ORDER BY draw_date, id`, [from, to]);
-    const rows = draws.map((d) => {
+    const rows: any[] = draws.map((d) => {
       const a = derive(d);
       return { key: `${d.draw_year}-${d.issue_number}`, date: d.draw_date, issue: d.issue_number, tema: a.tema, tx: a.tx, bose: a.bose, dx: a.dx, ds: a.ds };
     });
@@ -66,7 +66,7 @@ export async function GET(req: Request) {
     );
 
     const recs = await query<any>(
-      `SELECT p.id, p.platform_id, p.draw_year, p.issue_number, p.predict_type, p.platform_name, p.channel_name, p.url_display, p.url_target,
+      `SELECT p.id, p.platform_id, p.draw_year, p.issue_number, p.draw_date, p.predict_type, p.platform_name, p.channel_name, p.url_display, p.url_target,
               p.remark, p.prediction_content, p.killed_content, p.hit_result, i.plat_web_url web,
               COALESCE(i.source_sheet, p.source_sheet) AS source_sheet
        FROM prediction_record p
@@ -77,6 +77,18 @@ export async function GET(req: Request) {
          AND (i.id IS NULL OR i.plat_status = 1)
        ORDER BY (i.plat_sort_no IS NULL), i.plat_sort_no, p.id`,
       type ? [from, to, type] : focus || all ? [from, to] : [from, to, sheet]);
+
+    // 有预测、但当天尚未开奖（如今日待开奖）时 draw_history 没有对应行；
+    // 按预测记录的日期/期号补占位行，页面才能把预测内容渲染出来（开奖字段留空）。
+    const seenKeys = new Set(rows.map((r) => r.key));
+    for (const r of recs) {
+      if (!r.draw_date || r.draw_year == null || !r.issue_number) continue;
+      const key = `${r.draw_year}-${r.issue_number}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      rows.push({ key, date: r.draw_date, issue: r.issue_number, tema: null, tx: '', bose: '', dx: '', ds: '' });
+    }
+    rows.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.issue).localeCompare(String(b.issue)));
 
     // 栏目列 = 平台信息里当前范围内的所有启用平台 ∪ 该月已有预测记录。
     // 这样平台信息新增/调整后，即使当月还没有预测，平台预测也能看到这些平台（单元格留空）。

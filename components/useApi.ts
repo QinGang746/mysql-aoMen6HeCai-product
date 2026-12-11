@@ -28,7 +28,14 @@ export function useApi<T = any>(url: string | null) {
         return r.json();
       })
       .then((d) => { if (!alive) return; if (d.error) setError(d.error); else { setData(d); setError(null); } })
-      .catch((e) => alive && setError(String(e)))
+      .catch((e) => {
+        if (!alive) return;
+        const msg = String((e as Error)?.message ?? e);
+        // 区分网络层失败（服务不可达）与其它异常，给可操作提示
+        setError(/^(fetch failed|Failed to fetch|NetworkError|Load failed)/i.test(msg)
+          ? '网络请求失败：请检查网络或稍后重试'
+          : `请求异常：${msg}`);
+      })
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
   }, [url]);
